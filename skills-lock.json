@@ -16,6 +16,13 @@
       "computedHash": "55dfc44b9cce8f74673005d566a1af57e9c95694f1c89b964a9d12b7ae76930c",
       "installMode": "copy"
     },
+    "evaluate-rag": {
+      "source": "ai-evals-course/evals-skills",
+      "commit": "80d5f7b0127c7572ed9e9339937adbfd7240ffeb",
+      "sourceType": "github",
+      "skillPath": "skills/evaluate-rag/SKILL.md",
+      "computedHash": "0023aa3d6895f91a616b9e8f6aa3079e459e1bab4187752af4180b269c852d4a"
+    },
     "improve-codebase-architecture": {
       "source": "mattpocock/skills",
       "commit": "5863806dd4e15c63174bee4e7515a4256792ecfa",
@@ -30,6 +37,69 @@
       "skillPath": "informed-patient/skills/informed-patient/SKILL.md",
       "computedHash": "085ccd1dc150b1f489c0f8d45da422dedd5d52247ecf0f4cd89b0c217fd54baf"
     },
+    "langchain-agent-experiments": {
+      "source": "langchain-ai/langchain-skills",
+      "commit": "9002566fcf20fb3df65f42da4d316f5643f71c9e",
+      "sourceType": "github",
+      "skillPath": "skills/langchain-agent-experiments/SKILL.md",
+      "computedHash": "81f7cc16599b82ee899ad4b81bced556ab3b3d2555057f27736790b18efbad0e"
+    },
+    "langchain-agent-monitoring": {
+      "source": "langchain-ai/langchain-skills",
+      "commit": "9002566fcf20fb3df65f42da4d316f5643f71c9e",
+      "sourceType": "github",
+      "skillPath": "skills/langchain-agent-monitoring/SKILL.md",
+      "computedHash": "9f887ed59f25bf74b770148ed6988e9f2b4734c5550726242cc98cc90cfe66b8"
+    },
+    "langchain-agent-tracing": {
+      "source": "langchain-ai/langchain-skills",
+      "commit": "9002566fcf20fb3df65f42da4d316f5643f71c9e",
+      "sourceType": "github",
+      "skillPath": "skills/langchain-agent-tracing/SKILL.md",
+      "computedHash": "e42fc8881d73c1384d9b44264e367dbd1a3f63faa60ded268998372d78293573"
+    },
+    "langchain-build-agent": {
+      "source": "langchain-ai/langchain-skills",
+      "commit": "9002566fcf20fb3df65f42da4d316f5643f71c9e",
+      "sourceType": "github",
+      "skillPath": "skills/langchain-build-agent/SKILL.md",
+      "computedHash": "b3b13a326cb6ee154a1aec7117153e8df920fec6fc6731a3be841fd97f065c04"
+    },
+    "langchain-eval-engineering": {
+      "source": "langchain-ai/langchain-skills",
+      "commit": "9002566fcf20fb3df65f42da4d316f5643f71c9e",
+      "sourceType": "github",
+      "skillPath": "skills/langchain-eval-engineering/SKILL.md",
+      "computedHash": "6375fd644d36f7cd4b894fc83183baca731969221be1ed101cc111f3a10c6e6c"
+    },
+    "langchain-managed-deep-agents": {
+      "source": "langchain-ai/langchain-skills",
+      "commit": "9002566fcf20fb3df65f42da4d316f5643f71c9e",
+      "sourceType": "github",
+      "skillPath": "skills/langchain-managed-deep-agents/SKILL.md",
+      "computedHash": "9b3ced35a71778bb7b9e8f7edeee772233f80dc09d3bdf737b8a37f06860e45a"
+    },
+    "langsmith-code-eval": {
+      "source": "langchain-ai/lca-skills",
+      "commit": "93cefb7bb3d3f99bd9a8aeef3c3636c7126cfca9",
+      "sourceType": "github",
+      "skillPath": "skills/langsmith-code-eval/SKILL.md",
+      "computedHash": "931b9b89bd4635c3fa43772db0d315a53d29155a1f0342c7fecb57f76c857c7c"
+    },
+    "langsmith-fetch": {
+      "source": "langchain-ai/lca-skills",
+      "commit": "93cefb7bb3d3f99bd9a8aeef3c3636c7126cfca9",
+      "sourceType": "github",
+      "skillPath": "skills/langsmith-fetch/SKILL.md",
+      "computedHash": "75afc816587b719e113be5b13bcba81260fa5cff8dcb46935aa8098335f5e8e8"
+    },
+    "rag-skills": {
+      "source": "Goodnight77/rag-skills",
+      "commit": "d403637a7004f49a1471c8874ad1a24d37a92b54",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "42fc47bcd53a8cea770988ac79c171ca36bb9ad86e772fe745c8012c9fd5944c"
+    },
     "security-and-hardening": {
       "source": "addyosmani/agent-skills",
       "commit": "39b723ceebf81474d0557c1fecd01eddab585563",
@@ -43,6 +113,20 @@
       "sourceType": "github",
       "skillPath": "skill-auditor/SKILL.md",
       "computedHash": "9f7d946f1766f6e4041e8c4963f6c71ca920cd92b32c8401d000c3828877f2c7"
+    },
+    "transitions-dev": {
+      "source": "Jakubantalik/transitions.dev",
+      "commit": "88b2ba2a549207baf47af45eae9b50882504111e",
+      "sourceType": "github",
+      "skillPath": "skills/transitions-dev/SKILL.md",
+      "computedHash": "3da9b87265d94b37fca852a836973be40e474dcf9b3063684dbc0282aed6080e"
+    },
+    "transitions-polish": {
+      "source": "Jakubantalik/transitions.dev",
+      "commit": "88b2ba2a549207baf47af45eae9b50882504111e",
+      "sourceType": "github",
+      "skillPath": "skills/transitions-polish/SKILL.md",
+      "computedHash": "37a0842bfb0d9778b9a01fdd83947749476a9549addc60b31c9b8bfe2b2d9aae"
     }
   }
 }
