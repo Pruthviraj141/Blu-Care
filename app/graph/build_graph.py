@@ -56,6 +56,8 @@ class WorkflowState(TypedDict, total=False):
     assessment_result: Optional[dict]
     validated_citations: list
     persisted_assessment_id: Optional[str]
+    has_assessment: bool
+    latest_assessment: Optional[dict]
 
     bot_reply: str
     stage: str
@@ -124,12 +126,16 @@ def load_patient_context_node(state: WorkflowState) -> dict:
             recent_messages = [{"role": m.role, "content": m.content} for m in msgs]
 
         state_before = case.to_summary_dict()
+        latest_ass = TriageRepository.get_latest_assessment(db, state["thread_id"]) if session else None
+        latest_ass_json = latest_ass.assessment_json if (latest_ass and latest_ass.assessment_json) else None
         return {
             "case_dict": case.model_dump(),
             "pending_before": pending_before,
             "state_before": state_before,
             "turn_id": turn_id,
             "recent_messages": recent_messages,
+            "has_assessment": bool(latest_ass_json),
+            "latest_assessment": latest_ass_json,
         }
     finally:
         db.close()
@@ -374,6 +380,21 @@ def adaptive_intake_check_node(state: WorkflowState) -> dict:
             },
         }
 
+    # If this chat session already has a completed assessment, handle follow-up questions using this chat's memory only
+    if state.get("has_assessment") and case.intake_status == "complete":
+        return {
+            "case_dict": case.model_dump(),
+            "intake_complete": True,
+            "next_question": None,
+            "route": "post_assessment_chat",
+            "question_planning_metrics": {
+                "duration_s": round(time.time() - t0, 4),
+                "planned": False,
+                "is_complete": True,
+                "reason": "post_assessment_followup",
+            },
+        }
+
     # If the inquiry is an eligible standalone educational question, trigger direct evidence retrieval
     query_intent = state.get("query_intent")
     if not query_intent:
@@ -447,6 +468,8 @@ def adaptive_intake_check_node(state: WorkflowState) -> dict:
 
 
 def route_after_intake_check(state: WorkflowState) -> str:
+    if state.get("route") == "post_assessment_chat":
+        return "post_assessment_chat"
     return "ask_one_question" if not state.get("intake_complete") else "retrieve_medical_evidence"
 
 
@@ -523,20 +546,8 @@ def retrieve_medical_evidence_node(state: WorkflowState) -> dict:
             "chunks_retrieved": len(retrieval_result.documents),
             "document_ids": [did for did in doc_ids if did],
         },
-    }
-
-
-# ---------------------------------------------------------------------
-# 9. CROSS-ENCODER RERANKING NODE
-# ---------------------------------------------------------------------
-def cross_encoder_rerank_node(state: WorkflowState) -> dict:
-    # MedicalRetrievalService.retrieve internally runs cross-encoder reranking.
-    docs = state.get("retrieved_documents", [])
-    doc_ids = [d.metadata.get("document_id") or d.metadata.get("id") for d in docs if hasattr(d, "metadata")]
-    return {
-        "retrieved_documents": docs,
         "rerank_metrics": {
-            "chunks_count": len(docs),
+            "chunks_count": len(retrieval_result.documents),
             "selected_doc_ids": [did for did in doc_ids if did],
         },
     }
@@ -693,44 +704,44 @@ def return_assessment_node(state: WorkflowState) -> dict:
                 "is_complete": True,
             }
 
-        # Build clean user-facing assessment response
-        reply_parts = [f"**Clinical Triage Assessment:**\n{assessment_data.get('case_summary', '')}\n"]
-
+        # Build short, crisp, disease-first user-facing assessment response
         conditions = assessment_data.get("possible_conditions", [])
+        top_condition = conditions[0]["name"] if conditions else "your symptoms"
+        summary_text = (assessment_data.get("case_summary") or "").strip()
+
+        reply_parts = []
         if conditions:
-            reply_parts.append("**Possible Differential Conditions:**")
-            for cond in conditions:
+            reply_parts.append(f"**Most Likely Match:** **{top_condition}**")
+        if summary_text:
+            reply_parts.append(summary_text)
+        reply_parts.append("")
+
+        if conditions:
+            reply_parts.append("**Ranked Possibilities:**")
+            for idx, cond in enumerate(conditions, 1):
                 cites = " ".join(cond.get("supporting_evidence_ids", []))
-                rec = f" — *Care Setting: {cond.get('recommended_care_setting')}*" if cond.get("recommended_care_setting") else ""
-                reply_parts.append(f"- **{cond.get('name')}**: {cond.get('explanation')} {cites}{rec}".strip())
-                if cond.get("findings_against"):
-                    reply_parts.append(f"  - *Conflicting Findings*: {cond.get('findings_against')}")
-                if cond.get("uncertainties"):
-                    reply_parts.append(f"  - *Diagnostic Uncertainties*: {cond.get('uncertainties')}")
+                care = f" ({cond.get('recommended_care_setting')})" if cond.get("recommended_care_setting") else ""
+                reply_parts.append(f"{idx}. **{cond.get('name')}**{care} — {cond.get('explanation')} {cites}".strip())
             reply_parts.append("")
 
         recommended_actions = assessment_data.get("recommended_actions", [])
         if recommended_actions:
-            reply_parts.append("**Recommended Evidence-Based Care:**")
-            for act in recommended_actions:
+            reply_parts.append("**Next Steps:**")
+            for act in recommended_actions[:3]:
                 cites = " ".join(act.get("supporting_evidence_ids", []))
-                reply_parts.append(f"- {act.get('action')} ({act.get('rationale')}) {cites}".strip())
+                reply_parts.append(f"- {act.get('action')} {cites}".strip())
             reply_parts.append("")
 
         warning_signs = assessment_data.get("warning_signs", [])
         if warning_signs:
-            reply_parts.append("**⚠️ Warning Signs (Seek Immediate Medical Care if Experienced):**")
-            for sign in warning_signs:
-                reply_parts.append(f"- {sign}")
+            reply_parts.append("**⚠️ Seek Urgent Care If:** " + "; ".join(warning_signs[:3]))
             reply_parts.append("")
 
         limitations = assessment_data.get("evidence_limitations", [])
-        if limitations:
-            reply_parts.append("**Clinical Evidence Limitations:**")
-            for lim in limitations:
-                reply_parts.append(f"- {lim}")
-            reply_parts.append("")
-
+        if conditions:
+            reply_parts.append(
+                f"You can now **Find nearby {top_condition} hospitals & clinics** or **Explore Ayurvedic guidance** below."
+            )
         reply_parts.append(f"*{assessment_data.get('disclaimer', 'BluCare+ is an AI clinical decision-support tool. Consult a licensed physician for medical diagnosis.')}*")
         bot_reply = "\n".join(reply_parts)
 
@@ -858,30 +869,16 @@ def ayurvedic_guidance_node(state: WorkflowState) -> dict:
         )
 
         reply_parts = [
-            f"### 🌿 Ayurvedic & Complementary Health Guidance: {guidance.condition_name}",
-            f"**Traditional Classification**: {guidance.traditional_classification}\n",
-            "**Dietary & Lifestyle Supportive Measures (Langhana & Care):**",
+            f"🌿 **Ayurvedic Care for {guidance.condition_name}** (*{guidance.traditional_classification}*)\n",
         ]
-        for diet in guidance.dietary_and_lifestyle_care:
-            reply_parts.append(f"- {diet}")
-
+        if guidance.dietary_and_lifestyle_care:
+            reply_parts.append("**Diet & Lifestyle:** " + " • ".join(guidance.dietary_and_lifestyle_care[:3]))
         if guidance.traditional_herbal_wellness:
-            reply_parts.append("\n**Traditional Herbal Wellness (Home Decoctions & Teas):**")
-            for herb in guidance.traditional_herbal_wellness:
-                reply_parts.append(f"- {herb}")
-
-        reply_parts.append("\n**Safety, Contraindications & Drug-Herbal Interactions:**")
-        for contra in guidance.safety_and_contraindications:
-            reply_parts.append(f"- ⚠️ {contra}")
-
+            reply_parts.append("**Herbal Support:** " + " • ".join(guidance.traditional_herbal_wellness[:3]))
+        if guidance.safety_and_contraindications:
+            reply_parts.append("**⚠️ Contraindications & Precautions:** " + " • ".join(guidance.safety_and_contraindications[:2]))
         if guidance.citations:
-            reply_parts.append(f"\n**Verified Knowledge Sources**: {', '.join(guidance.citations)}")
-
-        if guidance.evidence_limitations:
-            reply_parts.append("\n**Evidence Limitations & Clinical Transparency:**")
-            for lim in guidance.evidence_limitations:
-                reply_parts.append(f"- {lim}")
-
+            reply_parts.append(f"**Sources:** {', '.join(guidance.citations)}")
         reply_parts.append(f"\n*{guidance.clinical_disclaimer}*")
         bot_reply = "\n".join(reply_parts)
 
@@ -1067,6 +1064,105 @@ def facilities_service_node(state: WorkflowState) -> dict:
 
 
 # ---------------------------------------------------------------------
+# 16b. POST-ASSESSMENT FOLLOW-UP CHAT NODE (Session-Scoped Memory Only)
+# ---------------------------------------------------------------------
+def post_assessment_chat_node(state: WorkflowState) -> dict:
+    from app.core.llm import get_llm
+    from langchain_core.messages import SystemMessage, HumanMessage
+
+    db = SessionLocal()
+    try:
+        case = PatientCase(**state["case_dict"])
+        user_msg = (state.get("message") or "").strip()
+        latest_ass = state.get("latest_assessment") or {}
+        conditions = latest_ass.get("possible_conditions", [])
+        top_cond = conditions[0] if conditions else {}
+        top_cond_name = top_cond.get("name", "your reported condition")
+        top_cond_id = top_cond.get("condition_id", "general-assessment")
+
+        # Retrieve targeted evidence for this follow-up question in the context of the ranked disease
+        docs = []
+        try:
+            retrieval_res = MedicalRetrievalService.retrieve(f"{top_cond_name} {user_msg}", limit=3)
+            docs = retrieval_res.documents or []
+        except Exception as e:
+            logger.debug(f"Follow-up retrieval skipped: {e}")
+
+        evidence_text = "\n".join(
+            f"[{d.metadata.get('document_id', 'REF')}] {d.page_content[:500]}" for d in docs
+        )
+        recent = (state.get("recent_messages") or [])[-6:]
+        history_text = "\n".join(
+            f"{m.get('role', 'user').upper()}: {m.get('content', '')[:300]}" for m in recent
+        )
+
+        system_prompt = (
+            "You are BluCare+, a concise clinical decision-support assistant. "
+            "Answer the patient's follow-up question using ONLY this chat's memory (their reported symptoms, "
+            "the ranked condition from this session, recent turns, and the retrieved evidence below). "
+            "Keep your reply short, clear, and easy to read (2-4 crisp sentences or short bullets). "
+            "Do not prescribe specific prescription dosages. Remind them to consult a doctor if symptoms worsen."
+        )
+        user_prompt = (
+            f"Session Symptoms: {case.to_summary_dict()}\n"
+            f"Ranked Top Condition: {top_cond_name} ({top_cond.get('explanation', '')})\n"
+            f"Recent Chat History:\n{history_text}\n\n"
+            f"Retrieved Evidence:\n{evidence_text or 'No extra chunks retrieved.'}\n\n"
+            f"Patient Follow-up Question: {user_msg}"
+        )
+
+        try:
+            llm = get_llm(temperature=0.2)
+            resp = llm.invoke([SystemMessage(content=system_prompt), HumanMessage(content=user_prompt)])
+            bot_reply = (resp.content or "").strip()
+        except Exception as e:
+            logger.warning(f"Post-assessment follow-up LLM call failed: {e}")
+            bot_reply = (
+                f"Based on your assessment for **{top_cond_name}**, please monitor your symptoms closely, "
+                "stay hydrated, and consult a physician if symptoms persist or worsen."
+            )
+
+        sources = [
+            {
+                "title": d.metadata.get("title", "Clinical Reference"),
+                "id": d.metadata.get("document_id", "REF-01"),
+                "tag": d.metadata.get("publisher", "WHO")[:15],
+                "url": d.metadata.get("url"),
+            }
+            for d in docs
+        ]
+        actions = [
+            {"id": "GET_AYURVEDIC_GUIDANCE", "label": "Explore Ayurvedic guidance", "condition_id": top_cond_id},
+            {"id": "FIND_NEARBY_CLINICS", "label": f"Find nearby {top_cond_name} hospitals", "condition_id": top_cond_id},
+        ]
+
+        TriageRepository.add_message(db, state["thread_id"], "user", user_msg, turn_id=state["turn_id"])
+        TriageRepository.add_message(db, state["thread_id"], "assistant", bot_reply, turn_id=state["turn_id"])
+        TriageRepository.update_session_state(
+            db,
+            session_id=state["thread_id"],
+            clerk_user_id=state["user_id"],
+            case_state=case.model_dump(),
+            pending_question=None,
+            status="completed",
+        )
+
+        return {
+            "bot_reply": bot_reply,
+            "stage": "post_prediction",
+            "risk_level": "low",
+            "confidence": 0.90,
+            "sources": sources,
+            "assessment": None,
+            "actions": actions,
+            "symptom_facts": case.to_summary_dict(),
+            "is_complete": True,
+        }
+    finally:
+        db.close()
+
+
+# ---------------------------------------------------------------------
 # 17. BUILD & COMPILE COMPLETE WORKFLOW
 # ---------------------------------------------------------------------
 def build_triage_graph():
@@ -1083,7 +1179,6 @@ def build_triage_graph():
 
     # Medical RAG & Assessment nodes
     workflow.add_node("retrieve_medical_evidence", retrieve_medical_evidence_node)
-    workflow.add_node("cross_encoder_rerank", cross_encoder_rerank_node)
     workflow.add_node("evidence_context_assembly", evidence_context_assembly_node)
     workflow.add_node("differential_assessment", differential_assessment_node)
     workflow.add_node("citation_validation", citation_validation_node)
@@ -1093,6 +1188,7 @@ def build_triage_graph():
     # Post-assessment action nodes
     workflow.add_node("ayurvedic_guidance", ayurvedic_guidance_node)
     workflow.add_node("facilities_service", facilities_service_node)
+    workflow.add_node("post_assessment_chat", post_assessment_chat_node)
 
     # Graph entry and conditional branching
     workflow.set_entry_point("entry_router")
@@ -1127,14 +1223,14 @@ def build_triage_graph():
         {
             "ask_one_question": "ask_one_question",
             "retrieve_medical_evidence": "retrieve_medical_evidence",
+            "post_assessment_chat": "post_assessment_chat",
         },
     )
 
     workflow.add_edge("ask_one_question", END)
 
     # RAG linear chain
-    workflow.add_edge("retrieve_medical_evidence", "cross_encoder_rerank")
-    workflow.add_edge("cross_encoder_rerank", "evidence_context_assembly")
+    workflow.add_edge("retrieve_medical_evidence", "evidence_context_assembly")
     workflow.add_edge("evidence_context_assembly", "differential_assessment")
     workflow.add_edge("differential_assessment", "citation_validation")
     workflow.add_edge("citation_validation", "persist_assessment")
@@ -1144,6 +1240,7 @@ def build_triage_graph():
     # Post-assessment actions terminate at END
     workflow.add_edge("ayurvedic_guidance", END)
     workflow.add_edge("facilities_service", END)
+    workflow.add_edge("post_assessment_chat", END)
 
     # State checkpointing
     try:
