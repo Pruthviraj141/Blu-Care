@@ -1,0 +1,133 @@
+/* Transitions.dev Motion Tokens & Reusable Chat Transition Primitives */
+:root {
+  /* Durations */
+  --duration-stagger: 40ms;
+  --duration-micro: 80ms;
+  --duration-quick: 150ms;
+  --duration-fast: 250ms;
+  --duration-medium: 350ms;
+  --duration-slow: 400ms;
+  --duration-very-slow: 500ms;
+
+  /* Easings */
+  --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: ease-in-out;
+  --ease-out: ease-out;
+  --ease-linear: linear;
+  --ease-bounce: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --ease-bounce-strong: cubic-bezier(0.34, 3.85, 0.64, 1);
+
+  /* Distances */
+  --distance-micro: 4px;
+  --distance-small: 6px;
+  --distance-base: 8px;
+  --distance-medium: 12px;
+  --distance-large: 30px;
+
+  /* Scales */
+  --scale-large: 0.96;
+  --scale-medium: 0.97;
+  --scale-small: 0.98;
+  --scale-tiny: 0.99;
+
+  /* Blur */
+  --blur-small: 2px;
+  --blur-medium: 3px;
+  --blur-large: 8px;
+}
+
+/* 07-panel-reveal */
+@keyframes t-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--distance-base));
+    filter: blur(var(--blur-small));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+.t-panel-reveal {
+  animation: t-panel-in var(--duration-slow) var(--ease-smooth-out) both;
+}
+
+/* 15-shimmer-text */
+@keyframes t-shimmer-sweep {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.t-shimmer-text {
+  background: linear-gradient(
+    110deg,
+    var(--text-secondary) 35%,
+    var(--text-primary) 50%,
+    var(--text-secondary) 65%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: t-shimmer-sweep 2.2s var(--ease-linear) infinite;
+}
+
+/* 03-notification-badge pop */
+@keyframes t-badge-in {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.t-badge-pop {
+  animation: t-badge-in var(--duration-fast) var(--ease-bounce) both;
+}
+
+/* 21-accordion */
+.t-accordion-chevron {
+  transition: transform var(--duration-fast) var(--ease-smooth-out);
+}
+
+.t-accordion-chevron[data-open="true"] {
+  transform: rotate(180deg);
+}
+
+/* Subtle interactive card lift */
+.t-card-lift {
+  transition:
+    transform var(--duration-fast) var(--ease-smooth-out),
+    border-color var(--duration-quick) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-smooth-out);
+}
+
+.t-card-lift:hover {
+  transform: translateY(-1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-panel-reveal,
+  .t-shimmer-text,
+  .t-badge-pop {
+    animation: none !important;
+  }
+  .t-shimmer-text {
+    color: var(--text-secondary);
+    background: none;
+  }
+  .t-accordion-chevron,
+  .t-card-lift {
+    transition: none !important;
+  }
+}
+
