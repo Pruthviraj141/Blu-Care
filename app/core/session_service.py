@@ -85,23 +85,6 @@ class SessionService:
                     )
                     return session.id, res.get("message") or res.get("bot_reply", "")
 
-                # Semantic Cache check for initial educational inquiry
-                if settings.redis_cache_enabled:
-                    from app.services.semantic_cache import SemanticCacheService
-                    is_eligible, _ = SemanticCacheService.is_cache_eligible(initial_message, case=case, turn_id=1)
-                    if is_eligible:
-                        hit = SemanticCacheService.lookup(initial_message)
-                        if hit:
-                            session = TriageRepository.create_session(
-                                db=db,
-                                clerk_user_id=user_id,
-                                initial_case_state=case.model_dump(),
-                                pending_question=None,
-                            )
-                            TriageRepository.add_message(db, session.id, "user", initial_message, turn_id=1)
-                            TriageRepository.add_message(db, session.id, "assistant", hit["response"], turn_id=1)
-                            return session.id, hit["response"]
-
                 # 3. Deterministic Symptom & Modifier Extraction
                 symptoms_merged = PatientLookupEngine.inspect_and_merge_new_symptoms(initial_message, case, turn_id=1)
 
@@ -192,85 +175,17 @@ class SessionService:
             db.close()
 
         from app.graph.build_graph import compiled_triage_graph
-        from app.core.langfuse_client import build_langchain_trace_config
 
-        # 1. Semantic Cache check for standalone educational medical inquiries
-        cache_hit_entry = None
-        is_cache_eligible = False
-        bypass_reason = "cache_disabled"
-
-        if settings.redis_cache_enabled and not action_id:
-            from app.services.semantic_cache import SemanticCacheService
-            db_case = None
-            if session_case_state:
-                try:
-                    db_case = PatientCase(**session_case_state)
-                except Exception:
-                    db_case = None
-
-            is_cache_eligible, bypass_reason = SemanticCacheService.is_cache_eligible(
-                message, case=db_case, turn_id=turn_id
-            )
-
-            if is_cache_eligible:
-                cache_hit_entry = SemanticCacheService.lookup(message)
-
-        if cache_hit_entry:
-            # Fast-path cache hit: return cached educational response immediately
-            db = SessionLocal()
-            try:
-                TriageRepository.add_message(db, thread_id, "user", message, turn_id=turn_id)
-                TriageRepository.add_message(db, thread_id, "assistant", cache_hit_entry["response"], turn_id=turn_id)
-            finally:
-                db.close()
-
-            # Record cache activity in Langfuse
-            try:
-                from app.core.langfuse_client import get_langfuse_client
-                client = get_langfuse_client()
-                if client:
-                    client.update_current_span(
-                        metadata={
-                            "cache_hit": True,
-                            "cache_distance": cache_hit_entry.get("distance"),
-                            "llm_calls_avoided": 1,
-                            "tokens_avoided": 1700,
-                            "lookup_duration_s": cache_hit_entry.get("lookup_duration_s", 0.0),
-                        }
-                    )
-            except Exception as tr_err:
-                logger.debug("Notice recording cache hit in trace: %s", tr_err)
-
-            return {
-                "message": cache_hit_entry["response"],
-                "is_complete": True,
-                "stage": "educational_cache",
-                "symptom_facts": {},
-                "risk_level": "informational",
-                "confidence": 0.95,
-                "sources": cache_hit_entry.get("sources", []),
-                "assessment_id": None,
-                "assessment": None,
-                "actions": [],
-                "facilities": None,
-                "external_search": None,
-                "ayurvedic_guidance": None,
-                "cache_status": "hit",
-                "cache_distance": cache_hit_entry.get("distance"),
-            }
-
-        config = build_langchain_trace_config(
-            thread_id=thread_id,
-            user_id=user_id,
-            trace_name="blucare-triage-request",
-            extra_metadata={
+        config = {
+            "configurable": {"thread_id": thread_id},
+            "metadata": {
+                "thread_id": thread_id,
+                "user_id": user_id,
                 "action_id": action_id,
                 "has_action": bool(action_id),
-                "cache_eligible": is_cache_eligible,
-                "cache_bypass_reason": bypass_reason if not is_cache_eligible else None,
-                "cache_hit": False,
             },
-        )
+            "run_name": "blucare-triage-request",
+        }
         workflow_input = {
             "thread_id": thread_id,
             "user_id": user_id,
@@ -282,18 +197,6 @@ class SessionService:
         }
 
         final_state = compiled_triage_graph.invoke(workflow_input, config=config)
-
-        # If eligible and RAG produced an answer with sources, store in Semantic Cache
-        if is_cache_eligible and final_state.get("bot_reply") and final_state.get("sources"):
-            try:
-                from app.services.semantic_cache import SemanticCacheService
-                SemanticCacheService.store(
-                    query=message,
-                    response=final_state["bot_reply"],
-                    sources=final_state["sources"],
-                )
-            except Exception as store_err:
-                logger.debug("Failed saving result to semantic cache: %s", store_err)
 
         result = {
             "message": final_state.get("bot_reply", ""),
