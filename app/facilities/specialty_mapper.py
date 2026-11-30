@@ -184,7 +184,24 @@ def map_condition_to_facility_query(
                 "matched_keywords": matched,
             }
 
-    # Default fallback: General healthcare
+    # Default fallback: include the specific disease/condition name if provided
+    clean_cond = (condition_name or "").strip()
+    if clean_cond and clean_cond.lower() not in ("general", "general healthcare evaluation", "all"):
+        return {
+            "condition_id": "general",
+            "specialty_name": f"{clean_cond} / Outpatient Clinic",
+            "search_query": f"{clean_cond} hospital clinic",
+            "primary_queries": [f"{clean_cond} hospital", f"{clean_cond} clinic", "hospital", "clinic"],
+            "preferred_category": "all",
+            "emergency_required": False,
+            "emergency_priority": False,
+            "verified_types": {
+                "hospital", "general hospital", "multispecialty hospital", "clinic",
+                "medical clinic", "general practitioner", "doctor", "health center"
+            },
+            "matched_keywords": [],
+        }
+
     return {
         "condition_id": "general",
         "specialty_name": "General Healthcare / Outpatient Clinic",

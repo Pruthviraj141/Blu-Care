@@ -39,9 +39,8 @@ from app.facilities.maps_urls import (
 
 logger = logging.getLogger(__name__)
 
-# Known cached chromedriver locations on system
+# Known cached chromedriver locations on system (only used if system PATH has one)
 KNOWN_CHROMEDRIVER_PATHS = [
-    "/home/pruthvi/.cache/selenium/chromedriver/linux64/156.0.8078.80/chromedriver",
     shutil.which("chromedriver"),
 ]
 

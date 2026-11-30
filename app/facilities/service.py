@@ -54,7 +54,7 @@ class FacilitiesService:
 
     @staticmethod
     def _build_external_search_links(lat: float, lng: float) -> GoogleMapsSearchLinks:
-        """Constructs Google Maps search links centered on user's exact coordinates."""
+        """Constructs privacy-safe Google Maps search links centered on user's exact coordinates."""
         return GoogleMapsSearchLinks(
             hospitals_url=build_google_maps_search_url(lat, lng, "hospitals"),
             clinics_url=build_google_maps_search_url(lat, lng, "clinics"),
