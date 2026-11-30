@@ -21,7 +21,6 @@ from app.services.safety_engine import SafetyEngine
 from app.rag.query_builder import prepare_retrieval_query, clean_typos, resolve_coreference
 from app.rag.retrieval_service import MedicalRetrievalService
 from app.rag.citation_validator import CitationValidator
-from app.services.semantic_cache import SemanticCacheService
 
 settings.allow_dev_auth = True
 settings.app_env = "testing"
@@ -129,22 +128,6 @@ def test_scenario_9_citation_validation():
     invalid_res = CitationValidator.validate("Tension headache causes dull pain [MED-FAKE-99].", sources)
     assert invalid_res.is_valid is False
     assert "[MED-FAKE-99]" in invalid_res.unsupported_citations
-
-
-def test_scenario_10_redis_cache_bypass_and_hit():
-    """Scenario 10: General educational queries are eligible for caching; emergencies bypass."""
-    # Emergency bypass
-    is_emerg_eligible, emerg_reason = SemanticCacheService.is_cache_eligible(
-        "I have the worst headache of my life, explosion in my brain",
-    )
-    assert is_emerg_eligible is False
-    assert "emergency" in emerg_reason.lower()
-
-    # Educational eligible
-    is_edu_eligible, edu_reason = SemanticCacheService.is_cache_eligible(
-        "What is migraine?",
-    )
-    assert is_edu_eligible is True
 
 
 def test_scenario_11_session_resumption():

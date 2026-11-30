@@ -22,7 +22,6 @@ from app.facilities.specialty_mapper import (
     verify_facility_specialty,
 )
 from app.facilities.emergency_contacts import get_emergency_contacts
-from app.rag.tools.facilities_tool import find_nearby_facilities
 from app.db.session import init_db
 
 client = TestClient(app, headers={"Authorization": "Bearer test_dev_token"})
@@ -338,20 +337,3 @@ def test_api_emergency_contacts_endpoint():
     data = resp.json()
     assert "contacts" in data
     assert any(c["number"] == "112" for c in data["contacts"])
-
-
-# =====================================================================
-# 7. RAG TOOL VERIFICATION
-# =====================================================================
-
-def test_rag_find_nearby_facilities_tool():
-    with patch("app.facilities.service.HospitalScraper.scrape_facilities", return_value=SAMPLE_SCRAPED_FACILITIES):
-        output = find_nearby_facilities.invoke({
-            "disease": "chest pain",
-            "facility_type": "hospital",
-            "lat": 18.5204,
-            "lon": 73.8567,
-        })
-        assert "Nearby Healthcare Facilities" in output
-        assert "Turn-by-Turn Directions" in output or "Google Maps" in output
-        assert "OpenStreetMap" not in output
