@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     # Groq API Credentials
     groq_api_key: str = "mock_groq_key"
     groq_api_key_secondary: str | None = None
-    groq_model: str = "qwen/qwen3.6-27b"
+    groq_model: str = "openai/gpt-oss-20b"
 
     # LangSmith Observability Tracing
     langchain_tracing_v2: bool = True
@@ -18,24 +18,11 @@ class Settings(BaseSettings):
     langchain_project: str = "symptom-triage-agent"
     langchain_endpoint: str = "https://api.smith.langchain.com"
 
-    # Langfuse Observability Tracing
-    langfuse_enabled: bool = False
-    langfuse_public_key: str = ""
-    langfuse_secret_key: str = ""
-    langfuse_base_url: str = "https://us.cloud.langfuse.com"
-
     # Qdrant Vector Database
     qdrant_url: str = "http://localhost:6333"
     qdrant_api_key: str = ""
     qdrant_collection_name: str = "medical_triage_kb"
 
-    # Redis Database / Checkpointer
-    redis_url: str = "redis://localhost:6379/0"
-
-    # Redis Semantic Cache Configuration
-    redis_cache_enabled: bool = False
-    redis_cache_ttl_seconds: int = 21600
-    redis_cache_distance_threshold: float = 0.08
     corpus_version: str = "curated_kb_v1.0"
     synthesis_prompt_version: str = "v1.0.0"
 
