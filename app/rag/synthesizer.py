@@ -93,7 +93,7 @@ class GroundedAssessmentResponse(BaseModel):
 class AyurvedicGuidanceResponse(BaseModel):
     condition_id: str = Field(default="cond-guidance", description="Condition identifier")
     condition_name: str = Field(default="Ayurvedic Guidance", description="Name of condition")
-    traditional_classification: str = Field(description="Ayurvedic clinical classification (e.g. Jwara, Kasa, Shirashoola)")
+    traditional_classification: str = Field(default="Traditional Supportive Care", description="Ayurvedic clinical classification (e.g. Jwara, Kasa, Shirashoola)")
     dietary_and_lifestyle_care: List[str] = Field(default_factory=list, description="Traditional diet and lifestyle guidance (Langhana, light diet, rest)")
     traditional_herbal_wellness: List[str] = Field(default_factory=list, description="Traditional herbal tea/decoction supportive wellness practices")
     safety_and_contraindications: List[str] = Field(default_factory=list, description="Specific contraindications (pregnancy, allergies, liver/renal)")
@@ -108,6 +108,29 @@ class AyurvedicGuidanceResponse(BaseModel):
     def coerce_ayurvedic(cls, v: Any) -> Any:
         if isinstance(v, dict):
             v = dict(v)
+            if not v.get("condition_name") and v.get("condition"):
+                v["condition_name"] = str(v["condition"])
+            if not v.get("safety_and_contraindications") and v.get("contraindications"):
+                raw_c = v["contraindications"]
+                if isinstance(raw_c, list):
+                    v["safety_and_contraindications"] = [
+                        f"{c.get('condition', '')}: {c.get('description', '')}".strip(": ")
+                        if isinstance(c, dict) else str(c)
+                        for c in raw_c
+                    ]
+            if not v.get("dietary_and_lifestyle_care") and not v.get("traditional_herbal_wellness") and isinstance(v.get("recommendations"), list):
+                diet, herbs = [], []
+                for rec in v["recommendations"]:
+                    if isinstance(rec, dict):
+                        desc = rec.get("description") or str(rec)
+                        if rec.get("type") == "diet":
+                            diet.append(desc)
+                        else:
+                            herbs.append(desc)
+                    else:
+                        herbs.append(str(rec))
+                v["dietary_and_lifestyle_care"] = diet
+                v["traditional_herbal_wellness"] = herbs
             for list_field in ["dietary_and_lifestyle_care", "traditional_herbal_wellness", "safety_and_contraindications", "citations", "evidence_limitations"]:
                 if isinstance(v.get(list_field), str):
                     v[list_field] = [v[list_field]] if v[list_field] else []
@@ -383,6 +406,21 @@ class AyurvedicSynthesizer:
                 "patient_context": str(patient_profile),
                 "ayurvedic_evidence": context_text,
             })
+            if not result.condition_name or result.condition_name == "Ayurvedic Guidance":
+                result.condition_name = condition_name
+            if not result.dietary_and_lifestyle_care and not result.traditional_herbal_wellness:
+                result.dietary_and_lifestyle_care = [
+                    "Langhana (light, easily digestible diet like warm rice gruel).",
+                    "Hydration with warm water and adequate rest.",
+                ]
+                result.traditional_herbal_wellness = [
+                    "Warm water infused with fresh crushed ginger or holy basil (Tulsi) for gentle soothing relief.",
+                ]
+            if not result.safety_and_contraindications:
+                result.safety_and_contraindications = [
+                    "Traditional supportive practices do not replace conventional medical care.",
+                    "Avoid intense herbal decoctions in pregnancy and in patients with hepatic impairment.",
+                ]
             if not result.citations:
                 result.citations = source_ids
             return result
