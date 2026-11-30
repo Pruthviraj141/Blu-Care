@@ -5,6 +5,8 @@ import GlassCard from '../components/ui/GlassCard';
 import ChatMessage from '../components/chat/ChatMessage';
 import TypingIndicator from '../components/chat/TypingIndicator';
 import AssessmentSkeleton from '../components/chat/AssessmentSkeleton';
+import BlurText from '../components/reactbits/BlurText';
+import SpotlightCard from '../components/reactbits/SpotlightCard';
 import { useToast } from '../contexts/ToastContext';
 import { logger } from '../utils/logger';
 import { useAuth } from '@clerk/clerk-react';
@@ -625,9 +627,13 @@ const MultiRagChatPage = () => {
                   <h1 className="text-2xl sm:text-3xl font-medium text-[var(--text-primary)] tracking-tight">
                     BluCare<span className="text-[var(--clinical-teal)] font-semibold">+</span>
                   </h1>
-                  <p className="text-xs font-mono text-[var(--clinical-teal)] tracking-wider uppercase">
-                    Clinical AI Triage & Guidance
-                  </p>
+                  <BlurText
+                    text="Clinical AI Triage & Guidance"
+                    delay={40}
+                    animateBy="words"
+                    direction="bottom"
+                    className="text-xs font-mono text-[var(--clinical-teal)] tracking-wider uppercase justify-center"
+                  />
                   <p className="text-xs text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed">
                     Describe your symptoms, ask health questions, or upload lab reports for evidence-grounded differential assessment.
                   </p>
@@ -636,14 +642,19 @@ const MultiRagChatPage = () => {
                 {/* Suggested Prompt Pills */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full text-left">
                   {suggestedPrompts.map((promptText, idx) => (
-                    <button
+                    <SpotlightCard
                       key={idx}
-                      onClick={() => handleSendMessage(promptText)}
-                      className="p-3 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--clinical-teal)]/40 hover:bg-[var(--bg-elevated)] text-xs text-[var(--text-primary)] transition-all text-left flex items-center justify-between group cursor-pointer shadow-sm"
+                      spotlightColor="rgba(45, 212, 191, 0.14)"
+                      className="!p-0 !rounded-lg !bg-[var(--bg-surface)] !border-[var(--border-subtle)] hover:!border-[var(--clinical-teal)]/40 transition-colors"
                     >
-                      <span className="line-clamp-2 leading-relaxed">{promptText}</span>
-                      <Sparkles size={12} className="text-[var(--text-muted)] group-hover:text-[var(--clinical-teal)] transition-colors shrink-0 ml-2" />
-                    </button>
+                      <button
+                        onClick={() => handleSendMessage(promptText)}
+                        className="w-full p-3 text-xs text-[var(--text-primary)] text-left flex items-center justify-between group cursor-pointer"
+                      >
+                        <span className="line-clamp-2 leading-relaxed">{promptText}</span>
+                        <Sparkles size={12} className="text-[var(--text-muted)] group-hover:text-[var(--clinical-teal)] transition-colors shrink-0 ml-2" />
+                      </button>
+                    </SpotlightCard>
                   ))}
                 </div>
               </div>
@@ -655,6 +666,10 @@ const MultiRagChatPage = () => {
                 key={msg.id}
                 message={msg}
                 onExecuteAction={handleExecuteAction}
+                onOpenCitation={(src) => {
+                  setSelectedCitation(src);
+                  setShowCitationDrawer(true);
+                }}
                 isLoadingAction={isLoading}
                 activeActionId={activeActionId}
                 onCopyText={handleCopyText}
@@ -837,7 +852,7 @@ const MultiRagChatPage = () => {
               <button
                 type="submit"
                 disabled={isLoading || (!inputQuery.trim() && attachedFiles.length === 0)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[var(--accent-primary)] text-[#101316] font-medium text-xs hover:bg-[var(--accent-hover)] active:scale-[0.98] transition-all disabled:opacity-30 disabled:cursor-not-allowed shrink-0 cursor-pointer shadow-sm"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#0E7C86] text-white font-medium text-xs hover:bg-[#0A5C64] active:scale-[0.98] transition-all disabled:opacity-35 disabled:cursor-not-allowed shrink-0 cursor-pointer shadow-xs"
               >
                 <span>Send</span>
                 <Send size={13} />
@@ -848,7 +863,7 @@ const MultiRagChatPage = () => {
 
         {/* Slide-Out Clinical Citation Reference Drawer */}
         {showCitationDrawer && (
-          <div className="lg:col-span-4 h-full overflow-y-auto animate-fade-in">
+          <div className="lg:col-span-4 h-full overflow-y-auto t-panel-reveal">
             <div className="space-y-4 p-4 rounded-[10px] bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-sm">
               <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
                 <h3 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">

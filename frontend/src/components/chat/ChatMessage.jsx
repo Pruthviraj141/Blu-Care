@@ -1,5 +1,6 @@
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
+import { motion } from 'motion/react';
 import { User, Sparkles, Copy, Check, FileSearch } from 'lucide-react';
 import AssessmentCard from './AssessmentCard';
 import FacilityCardContainer from './FacilityCard';
@@ -29,8 +30,11 @@ const ChatMessage = ({
   );
 
   return (
-    <div
-      className={`flex items-start gap-3 w-full animate-fade-in ${
+    <motion.div
+      initial={{ opacity: 0, y: 10, scale: 0.985 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+      className={`flex items-start gap-3 w-full ${
         isUser ? 'justify-end' : 'justify-start'
       }`}
     >
@@ -42,7 +46,7 @@ const ChatMessage = ({
       )}
 
       {/* Content Container */}
-      <div className={`space-y-1.5 max-w-[92%] sm:max-w-[85%] md:max-w-[78%]`}>
+      <div className="space-y-1.5 max-w-[92%] sm:max-w-[85%] md:max-w-[78%]">
         {/* Header Metadata */}
         <div
           className={`flex items-center gap-2 text-[11px] text-[var(--text-muted)] font-mono ${
@@ -77,27 +81,27 @@ const ChatMessage = ({
             fallbackText={message.text}
           />
         ) : (
-          /* Branch 3: Standard Conversational Bubble (Linear / Apple Notes style) */
+          /* Branch 3: Standard Conversational Bubble */
           <div
-            className={`rounded-[10px] p-3.5 sm:p-4 text-xs sm:text-sm leading-relaxed transition-all shadow-sm ${
+            className={`rounded-[12px] p-3.5 sm:p-4 text-xs sm:text-sm leading-relaxed t-card-lift ${
               isUser
-                ? 'bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-[var(--text-primary)] rounded-tr-none'
-                : 'bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-tl-none'
+                ? 'bg-[#0E7C86] text-white border border-[#0E7C86] rounded-tr-none shadow-xs'
+                : 'bg-[#E6F4F1] text-[#14313A] border border-[#D8E6E8] rounded-tl-none'
             }`}
           >
-            <div className="prose prose-invert max-w-none text-xs sm:text-sm leading-relaxed text-[var(--text-primary)] font-normal">
+            <div className={`prose max-w-none text-xs sm:text-sm leading-relaxed font-normal ${isUser ? 'text-white prose-invert' : 'text-[#14313A]'}`}>
               <ReactMarkdown>{message.text}</ReactMarkdown>
             </div>
 
             {/* Bottom Actions for Bot: Copy text & Citation link */}
             {!isUser && (
-              <div className="mt-2.5 pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+              <div className="mt-2.5 pt-2 border-t border-[#D8E6E8] flex items-center justify-between text-[11px] text-[#526D75]">
                 <div className="flex items-center gap-2">
                   {message.sources && message.sources.length > 0 && (
                     <button
                       type="button"
                       onClick={() => onOpenCitation && onOpenCitation(message.sources[0])}
-                      className="inline-flex items-center gap-1 text-[var(--clinical-teal)] hover:underline cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[#0E7C86] font-medium hover:underline cursor-pointer"
                     >
                       <FileSearch size={11} />
                       <span>{message.sources.length} Verified Sources</span>
@@ -108,11 +112,11 @@ const ChatMessage = ({
                 <button
                   type="button"
                   onClick={() => onCopyText && onCopyText(message.text, message.id)}
-                  className="p-1 rounded hover:bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                  className="p-1 rounded hover:bg-[#FFFFFF]/70 text-[#526D75] hover:text-[#14313A] transition-colors cursor-pointer"
                   title="Copy message"
                 >
                   {copiedMsgId === message.id ? (
-                    <Check size={12} className="text-emerald-400" />
+                    <Check size={12} className="text-[#38A169] t-badge-pop" />
                   ) : (
                     <Copy size={12} />
                   )}
@@ -129,7 +133,7 @@ const ChatMessage = ({
           <User size={14} />
         </div>
       )}
-    </div>
+    </motion.div>
   );
 };
 

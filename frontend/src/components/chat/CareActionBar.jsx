@@ -17,8 +17,8 @@ const CareActionBar = ({
   };
 
   return (
-    <div className="pt-3 border-t border-[var(--border-subtle)] space-y-2">
-      <div className="text-[11px] font-semibold text-[var(--text-secondary)] uppercase tracking-wider">
+    <div className="pt-3 border-t border-[#D8E6E8] space-y-2">
+      <div className="text-[11px] font-semibold text-[#526D75] uppercase tracking-wider">
         Next Recommended Care Steps
       </div>
 
@@ -33,18 +33,18 @@ const CareActionBar = ({
               type="button"
               disabled={isLoading}
               onClick={() => handleClick(act.id, act.condition_id)}
-              className={`inline-flex items-center gap-2 h-9 px-3.5 rounded-[6px] text-xs font-medium cursor-pointer transition-all focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed ${
+              className={`inline-flex items-center gap-2 h-9 px-3.5 rounded-[8px] text-xs font-medium cursor-pointer transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed ${
                 isAyu
-                  ? 'bg-[var(--bg-elevated)] hover:bg-[#343e49] text-[var(--accent-hover)] border border-[var(--border-subtle)]'
-                  : 'bg-[var(--accent-primary)]/15 hover:bg-[var(--accent-primary)]/25 text-[var(--accent-primary)] border border-[var(--accent-primary)]/30 shadow-sm'
+                  ? 'bg-[#FFFFFF] hover:bg-[#E6F4F1] text-[#14313A] border border-[#D8E6E8]'
+                  : 'bg-[#0E7C86] hover:bg-[#0A5C64] text-white border border-[#0E7C86] shadow-xs'
               }`}
             >
               {isCurrentLoading ? (
                 <Loader2 size={14} className="animate-spin shrink-0" />
               ) : isAyu ? (
-                <Leaf size={14} className="shrink-0 text-[var(--accent-hover)]" />
+                <Leaf size={14} className="shrink-0 text-[#0E7C86]" />
               ) : (
-                <Building2 size={14} className="shrink-0 text-[var(--accent-primary)]" />
+                <Building2 size={14} className="shrink-0 text-white" />
               )}
               <span>{act.label}</span>
             </button>
