@@ -27,6 +27,12 @@ async def lifespan(app: FastAPI):
     """Application startup and graceful shutdown lifespan manager."""
     logger.info("Starting up BluCare+ Backend: initializing database and RAG store...")
     try:
+        from app.core.tracing import init_tracing
+        init_tracing()
+    except Exception as e:
+        logger.debug(f"LangSmith tracing init notice: {e}")
+
+    try:
         from app.db.session import init_db
         init_db()
         logger.info("Database initialized.")
@@ -44,12 +50,6 @@ async def lifespan(app: FastAPI):
     yield
 
     logger.info("Shutting down BluCare+ Backend. Releasing resources...")
-    try:
-        from app.core.langfuse_client import flush_langfuse, shutdown_langfuse
-        flush_langfuse()
-        shutdown_langfuse()
-    except Exception as e:
-        logger.debug(f"Langfuse shutdown notice: {e}")
 
 
 app = FastAPI(
