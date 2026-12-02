@@ -10,6 +10,7 @@ import BlurText from '../components/reactbits/BlurText';
 import SpotlightCard from '../components/reactbits/SpotlightCard';
 import BluCareLogo from '../components/common/BluCareLogo';
 import { motion } from 'motion/react';
+import { Drawer } from 'vaul';
 import { useToast } from '../contexts/ToastContext';
 import { logger } from '../utils/logger';
 import { useAuth } from '@clerk/clerk-react';
@@ -868,22 +869,32 @@ const MultiRagChatPage = () => {
               </div>
             )}
 
-            {/* Active Voice Recording Status Bar */}
+            {/* Active Voice Recording Status Bar with Live Motion Waveform */}
             {isRecording && (
-              <div className="flex items-center justify-between px-4 py-2 mb-2 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-800 animate-fade-in">
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="flex items-center justify-between px-4 py-2 mb-2 rounded-2xl bg-[var(--severity-emergency)]/10 border border-[var(--severity-emergency)]/30 text-xs text-[var(--severity-emergency)]"
+              >
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping" />
-                  <span className="font-semibold">Voice Listener Active</span>
+                  <span className="font-semibold">Listening</span>
                   <span className="font-mono text-[11px] opacity-80">({recordingTime}s)</span>
                 </div>
 
-                {/* Animated Audio Waveform Bars */}
-                <div className="flex items-center gap-1 h-3">
-                  {[40, 90, 60, 100, 50, 80].map((h, i) => (
-                    <div
+                {/* Live Animated Audio Waveform Bars */}
+                <div className="flex items-center gap-1 h-4">
+                  {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+                    <motion.span
                       key={i}
-                      className="w-1 bg-rose-400 rounded-full animate-pulse"
-                      style={{ height: `${h}%`, animationDelay: `${i * 100}ms` }}
+                      animate={{ scaleY: [0.3, 1, 0.45, 0.9, 0.3] }}
+                      transition={{
+                        duration: 0.9,
+                        repeat: Infinity,
+                        delay: i * 0.11,
+                        ease: 'easeInOut',
+                      }}
+                      className="w-1 h-full bg-rose-500 rounded-full origin-center"
                     />
                   ))}
                 </div>
@@ -891,11 +902,11 @@ const MultiRagChatPage = () => {
                 <button
                   type="button"
                   onClick={stopVoiceRecording}
-                  className="px-2.5 py-1 rounded-xl bg-rose-500 text-white font-medium text-[11px] hover:bg-rose-600 transition-colors cursor-pointer"
+                  className="px-3 py-1 rounded-full bg-rose-500 text-white font-medium text-[11px] hover:bg-rose-600 transition-colors cursor-pointer"
                 >
-                  Done Listening
+                  Done
                 </button>
-              </div>
+              </motion.div>
             )}
 
             {/* Composer Input Box Form (Gemini / ChatGPT Pill Style) */}
@@ -963,18 +974,13 @@ const MultiRagChatPage = () => {
           </motion.div>
         </div>
 
-        {/* Slide-Out Clinical Citation Reference Drawer (Bottom sheet on mobile) */}
+        {/* Desktop Slide-Out Clinical Citation Reference Drawer */}
         {showCitationDrawer && (
-          <div
-            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end lg:static lg:inset-auto lg:bg-transparent lg:backdrop-blur-none lg:block lg:col-span-4 lg:h-full lg:overflow-y-auto t-panel-reveal"
-            onClick={(e) => {
-              if (e.target === e.currentTarget) setShowCitationDrawer(false);
-            }}
-          >
-            <div className="w-full max-h-[80dvh] lg:max-h-none overflow-y-auto space-y-4 p-4 pb-8 lg:pb-4 rounded-t-2xl lg:rounded-[10px] bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-lg lg:shadow-sm">
+          <div className="hidden lg:block lg:col-span-4 lg:h-full lg:overflow-y-auto t-panel-reveal">
+            <div className="w-full space-y-4 p-4 rounded-[12px] bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-sm">
               <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
                 <h3 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
-                  <FileSearch size={16} className="text-[var(--clinical-teal)] shrink-0" /> Clinical Citations
+                  <FileSearch size={16} className="text-[var(--clinical-teal)] shrink-0" /> Medical References
                 </h3>
                 <button
                   onClick={() => setShowCitationDrawer(false)}
@@ -998,13 +1004,6 @@ const MultiRagChatPage = () => {
                   )}
                 </div>
 
-                <div className="p-3.5 rounded-[8px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-2">
-                  <span className="font-semibold text-[var(--text-primary)]">Protocol Accordance</span>
-                  <div className="flex items-center gap-2 text-[var(--severity-routine)]">
-                    <CheckCircle2 size={16} className="shrink-0" /> Verified Clinical Evidence Alignment
-                  </div>
-                </div>
-
                 {selectedCitation?.url ? (
                   <a
                     href={selectedCitation.url}
@@ -1015,12 +1014,59 @@ const MultiRagChatPage = () => {
                     View Guideline Source <ExternalLink size={12} />
                   </a>
                 ) : (
-                  <p className="text-[var(--text-muted)] text-[11px] pt-1">Indexed in verified clinical knowledge base.</p>
+                  <p className="text-[var(--text-muted)] text-[11px] pt-1">Indexed in verified medical knowledge base.</p>
                 )}
               </div>
             </div>
           </div>
         )}
+
+        {/* Mobile Native iOS Drag-to-Dismiss Vaul Drawer */}
+        <Drawer.Root open={showCitationDrawer} onOpenChange={setShowCitationDrawer}>
+          <Drawer.Portal>
+            <Drawer.Overlay className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs lg:hidden" />
+            <Drawer.Content className="fixed inset-x-0 bottom-0 z-50 rounded-t-3xl bg-[var(--bg-surface)] border-t border-[var(--border-subtle)] p-4 pb-8 max-h-[82dvh] overflow-y-auto lg:hidden outline-none shadow-2xl">
+              <div className="w-10 h-1 rounded-full bg-[var(--border-strong)] mx-auto mb-4" />
+              <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)] mb-3">
+                <Drawer.Title className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
+                  <FileSearch size={16} className="text-[var(--clinical-teal)] shrink-0" /> Medical References
+                </Drawer.Title>
+                <button
+                  onClick={() => setShowCitationDrawer(false)}
+                  className="text-[var(--text-muted)] hover:text-[var(--text-primary)] text-xs cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
+              <div className="space-y-3 text-xs">
+                <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-1.5">
+                  <p className="font-semibold text-[var(--clinical-teal)]">{selectedCitation?.title || 'Clinical Guideline Reference'}</p>
+                  <p className="text-[var(--text-muted)] font-mono text-[10px]">Reference ID: {selectedCitation?.id || selectedCitation?.ref_id || 'DOC-REF'}</p>
+                  {selectedCitation?.tag && (
+                    <p className="text-[var(--text-muted)] text-[11px]">Publisher: {selectedCitation.tag}</p>
+                  )}
+                  {selectedCitation?.snippet && (
+                    <p className="text-[var(--text-secondary)] mt-2 leading-relaxed">
+                      "{selectedCitation.snippet}"
+                    </p>
+                  )}
+                </div>
+                {selectedCitation?.url ? (
+                  <a
+                    href={selectedCitation.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 text-[var(--clinical-teal)] hover:underline text-xs pt-1"
+                  >
+                    View Guideline Source <ExternalLink size={12} />
+                  </a>
+                ) : (
+                  <p className="text-[var(--text-muted)] text-[11px] pt-1">Indexed in verified medical knowledge base.</p>
+                )}
+              </div>
+            </Drawer.Content>
+          </Drawer.Portal>
+        </Drawer.Root>
       </div>
     </div>
   );

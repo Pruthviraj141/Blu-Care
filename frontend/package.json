@@ -23,7 +23,9 @@
     "react-markdown": "^10.1.0",
     "react-responsive": "^10.0.1",
     "react-router-dom": "^7.18.2",
-    "tailwindcss": "^4.1.7"
+    "sonner": "^2.0.8",
+    "tailwindcss": "^4.1.7",
+    "vaul": "^1.1.2"
   },
   "devDependencies": {
     "@eslint/js": "^9.25.0",
