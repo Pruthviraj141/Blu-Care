@@ -82,7 +82,13 @@ class GroundedAssessmentResponse(BaseModel):
                     f"{item.get('sign', str(item))} ({item.get('evidence_id', '')})".strip() if isinstance(item, dict) else str(item)
                     for item in v["warning_signs"]
                 ]
-            if isinstance(v.get("recommended_actions"), list):
+            if isinstance(v.get("recommended_actions"), str):
+                v["recommended_actions"] = (
+                    [EvidenceBasedAction.coerce_action(v["recommended_actions"])]
+                    if v["recommended_actions"].strip()
+                    else []
+                )
+            elif isinstance(v.get("recommended_actions"), list):
                 v["recommended_actions"] = [
                     EvidenceBasedAction.coerce_action(a) if isinstance(a, str) else a
                     for a in v["recommended_actions"]
