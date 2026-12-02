@@ -2,54 +2,54 @@
 
 const workflowSteps = [
 	{
-		name: "Symptom Assessment",
-		country: "AI",
+		name: "Symptom Check",
+		country: "Step 1",
 		detail: "Initial Check",
-		price: "Step 01",
+		price: "01",
 	},
 	{
 		name: "Risk Evaluation",
-		country: "AI",
-		detail: "Analysis",
-		price: "Step 02",
+		country: "Step 2",
+		detail: "Care Review",
+		price: "02",
 	},
 	{
-		name: "Condition Prediction",
-		country: "ML",
-		detail: "Deep Scan",
-		price: "Step 03",
+		name: "Condition Match",
+		country: "Step 3",
+		detail: "Medical Evidence",
+		price: "03",
 	},
 	{
-		name: "Report Generation",
-		country: "SYS",
-		detail: "Summary",
-		price: "Step 04",
+		name: "Health Summary",
+		country: "Step 4",
+		detail: "Clear Next Steps",
+		price: "04",
 	},
 ];
 
 const coreIntelligence = [
 	{
-		name: "Real-Time Risk Detection",
-		country: "AI",
-		detail: "Continuous",
+		name: "Urgent Risk Alerts",
+		country: "Safety",
+		detail: "Always Active",
 		price: "Live",
 	},
 	{
-		name: "Ambulance Locator",
+		name: "Hospital & Ambulance Finder",
 		country: "GPS",
-		detail: "Nearby",
+		detail: "Nearby Care",
 		price: "SOS 108",
 	},
 	{
-		name: "Medical History Mapping",
-		country: "Data",
-		detail: "Secure",
+		name: "Saved Health History",
+		country: "Private",
+		detail: "Encrypted",
 		price: "Protected",
 	},
 	{
-		name: "Admin Alert Dashboard",
-		country: "Panel",
-		detail: "Monitoring",
+		name: "24/7 Care Support",
+		country: "India",
+		detail: "Always Ready",
 		price: "Active",
 	},
 ];
@@ -84,35 +84,35 @@ const socials = [
 const architectureFeatures = [
 	{
 		id: 1,
-		name: "Smart Follow-Up Engine",
+		name: "Follow-Up Questions",
 		image: "",
-		title: "Understands Before It Responds",
+		title: "Understands First, Replies Second",
 		description:
-			"Our AI asks intelligent follow-up questions to deeply understand your symptoms, medical history, and risk factors before generating any conclusion.",
+			"BluCare+ asks simple, relevant follow-up questions to understand your symptoms, duration, and health history before sharing any guidance.",
 	},
 	{
 		id: 2,
-		name: "Accurate Diagnosis System",
+		name: "Doctor-Guided Checks",
 		image: "",
-		title: "Precision Backed by Medical Intelligence",
+		title: "Backed by Trusted Medical Guidelines",
 		description:
-			"Using structured medical knowledge and advanced evaluation models, the system provides clear, evidence-based diagnosis insights you can trust.",
+			"Using verified clinical references, the system gives clear, easy-to-read health summaries you can comfortably discuss with your family doctor.",
 	},
 	{
 		id: 3,
-		name: "Nearby Emergency Assistance",
+		name: "Nearby Hospitals & 108",
 		image: "",
 		title: "Help When You Need It Most",
 		description:
-			"Instantly locate nearby clinics, hospitals, and ambulances based on your disease and condition severity, enabling faster medical intervention when every moment matters.",
+			"Quickly find nearby hospitals, clinics, and 108 ambulance support based on your symptoms so you can reach the right care without delay.",
 	},
 	{
 		id: 4,
-		name: "Severity-Based Risk Prediction",
+		name: "Clear Urgency Levels",
 		image: "",
-		title: "Early Detection. Smarter Decisions.",
+		title: "Know What To Do Next",
 		description:
-			"The platform predicts possible conditions and categorizes them by severity level, helping you understand emergency and next best steps with greater clarity.",
+			"Clearly explains whether home care, an OPD clinic visit, or urgent casualty attention is recommended — in plain, everyday English.",
 	},
 ];
 

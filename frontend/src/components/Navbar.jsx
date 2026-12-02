@@ -1,9 +1,14 @@
 // src/components/Navbar.jsx
 import React, { useState, useEffect } from 'react';
+import { flushSync } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { useAuth, useUser } from '@clerk/clerk-react';
 import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/all';
 import { useGSAP } from '@gsap/react';
+import BluCareLogo from './common/BluCareLogo';
+
+gsap.registerPlugin(ScrollTrigger);
 
 const Navbar = () => {
   const [theme, setTheme] = useState(localStorage.getItem('blucare_theme') || 'dark');
@@ -16,8 +21,53 @@ const Navbar = () => {
     localStorage.setItem('blucare_theme', theme);
   }, [theme]);
 
-  const toggleTheme = () => {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  const toggleTheme = (e) => {
+    const nextTheme = theme === 'dark' ? 'light' : 'dark';
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (!document.startViewTransition || prefersReducedMotion) {
+      setTheme(nextTheme);
+      return;
+    }
+
+    const rect = e?.currentTarget?.getBoundingClientRect?.();
+    const x = e?.clientX || (rect ? rect.left + rect.width / 2 : window.innerWidth / 2);
+    const y = e?.clientY || (rect ? rect.top + rect.height / 2 : window.innerHeight / 2);
+
+    const endRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y)
+    );
+
+    document.documentElement.classList.add('theme-transitioning');
+
+    const transition = document.startViewTransition(() => {
+      flushSync(() => {
+        document.documentElement.setAttribute('data-theme', nextTheme);
+        localStorage.setItem('blucare_theme', nextTheme);
+        setTheme(nextTheme);
+      });
+    });
+
+    transition.ready.then(() => {
+      document.documentElement.animate(
+        {
+          clipPath: [
+            `circle(0px at ${x}px ${y}px)`,
+            `circle(${endRadius}px at ${x}px ${y}px)`,
+          ],
+        },
+        {
+          duration: 1050,
+          easing: 'cubic-bezier(0.25, 1, 0.35, 1)',
+          pseudoElement: '::view-transition-new(root)',
+        }
+      );
+    });
+
+    transition.finished.finally(() => {
+      document.documentElement.classList.remove('theme-transitioning');
+    });
   };
 
   const toggleMobileMenu = () => {
@@ -54,26 +104,24 @@ const Navbar = () => {
 
   return (
     <>
-      <nav className="fixed z-50 w-full transition-all duration-300 h-20 px-5 md:px-10 flex items-center justify-between">
+      <nav className="fixed z-50 w-full h-16 md:h-20 px-4 sm:px-6 md:px-10 flex items-center justify-between">
         <div className="flex items-center justify-between w-full">
           {/* Logo brand link pointing to Landing Page / */}
           <Link
             to="/"
-            className="flex items-center gap-3 no-underline text-primary font-medium text-[1.1rem] tracking-[-0.01em] shrink-0 group"
+            className="flex items-center gap-2.5 no-underline text-primary font-medium text-base md:text-[1.1rem] tracking-[-0.01em] shrink-0 group"
           >
-            <div className="w-7 h-7 rounded-xl bg-sage/15 border border-sage/30 text-sage flex items-center justify-center font-bold text-xs shrink-0 shadow-[0_0_10px_var(--glow-sage)] group-hover:scale-105 transition-transform">
-              <div className="brand-dot shrink-0" />
-            </div>
-            <span>BluCare+</span>
+            <BluCareLogo size={30} className="shrink-0 group-hover:scale-105 transition-transform duration-200" />
+            <span className="font-semibold tracking-tight">BluCare<span className="text-gradient">+</span></span>
           </Link>
 
-          <div className="flex items-center gap-4 lg:gap-8">
-            <div className="nav-links flex items-center gap-6">
+          <div className="flex items-center gap-2 md:gap-4 lg:gap-8">
+            <div className="hidden md:flex items-center gap-6">
               <Link
                 to={isSignedIn ? '/app/chat' : '/sign-in'}
                 className="cursor-pointer text-nowrap text-[0.9rem] transition-colors text-subdued hover:text-lavender no-underline font-medium"
               >
-                {isSignedIn ? 'AI Assistant Workspace' : 'Start AI Chat'}
+                {isSignedIn ? 'Open Health Chat' : 'Start Health Check'}
               </Link>
 
               {isSignedIn ? (
@@ -81,7 +129,7 @@ const Navbar = () => {
                   to="/app/hospitals"
                   className="cursor-pointer text-nowrap text-[0.9rem] transition-colors text-subdued hover:text-lavender no-underline font-medium"
                 >
-                  Ambulance Assistance
+                  Hospitals & 108 Ambulance
                 </Link>
               ) : (
                 <Link
@@ -148,58 +196,43 @@ const Navbar = () => {
               )}
             </div>
 
-            <button onClick={toggleMobileMenu} className="mobile-menu-btn" aria-label="Toggle Menu">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                {isMobileMenuOpen ? <path d="M18 6L6 18M6 6l12 12" /> : <path d="M4 6h16M4 12h16M4 18h16" />}
+            {/* Compact Mobile Theme Toggle */}
+            <button
+              onClick={toggleTheme}
+              className="md:hidden theme-toggle min-w-[38px] min-h-[38px] flex items-center justify-center rounded-full"
+              title="Toggle Theme"
+              aria-label="Toggle Theme"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="w-4 h-4"
+              >
+                {theme === 'light' ? (
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                ) : (
+                  <>
+                    <circle cx="12" cy="12" r="5" />
+                    <line x1="12" y1="1" x2="12" y2="3" />
+                    <line x1="12" y1="21" x2="12" y2="23" />
+                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+                    <line x1="1" y1="12" x2="3" y2="12" />
+                    <line x1="21" y1="12" x2="23" y2="12" />
+                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+                    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+                  </>
+                )}
               </svg>
             </button>
+
           </div>
         </div>
       </nav>
-
-      {/* Mobile Menu Shelf */}
-      <div
-        className={`mobile-shelf fixed inset-y-0 right-0 w-64 bg-bg-surface/95 backdrop-blur-xl z-[60] transform translate-x-full border-l border-light md:hidden`}
-      >
-        <div className="flex flex-col h-full p-8 pt-24 space-y-8">
-          <Link to={isSignedIn ? '/app/chat' : '/sign-in'} className="text-xl font-medium text-primary no-underline" onClick={toggleMobileMenu}>
-            {isSignedIn ? 'AI Assistant Workspace' : 'Start AI Chat'}
-          </Link>
-          {isSignedIn ? (
-            <Link to="/app/hospitals" className="text-xl font-medium text-primary no-underline" onClick={toggleMobileMenu}>
-              Ambulance Assistance
-            </Link>
-          ) : (
-            <Link to="/sign-in" className="text-xl font-semibold text-sage no-underline" onClick={toggleMobileMenu}>
-              Sign In
-            </Link>
-          )}
-          <div className="pt-8 border-t border-light mt-auto">
-            {isSignedIn ? (
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-sage/15 border border-sage/30 text-sage flex items-center justify-center font-semibold text-xs">
-                  {(user?.fullName || 'P').charAt(0)}
-                </div>
-                <div className="text-sm text-primary font-medium">{user?.fullName || 'Patient'}</div>
-              </div>
-            ) : (
-              <Link to="/sign-in" className="text-sage font-semibold no-underline" onClick={toggleMobileMenu}>
-                Sign In to BluCare+
-              </Link>
-            )}
-
-            <button onClick={toggleTheme} className="flex items-center gap-3 mt-8 text-secondary">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                {theme === 'light' ? <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" /> : <circle cx="12" cy="12" r="5" />}
-              </svg>
-              {theme === 'light' ? 'Dark Mode' : 'Light Mode'}
-            </button>
-          </div>
-        </div>
-      </div>
-      {isMobileMenuOpen && (
-        <div className="fixed inset-0 bg-black/50 z-[55] md:hidden" onClick={toggleMobileMenu} />
-      )}
     </>
   );
 };
