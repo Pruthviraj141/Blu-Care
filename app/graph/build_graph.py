@@ -313,10 +313,19 @@ def intake_and_plan_node(state: WorkflowState) -> dict:
         conversation_history=state.get("recent_messages"),
     )
 
-    # 3. Post-assessment follow-up chat (still extracts any new/corrected symptoms into this chat's PatientCase)
+    # 3. Post-assessment follow-up chat (if user adds new symptoms, re-run RAG with updated case!)
     if state.get("has_assessment") and case.intake_status == "complete":
         merged_followup = PatientLookupEngine.inspect_and_merge_new_symptoms(message, case, turn_id=turn_id)
-        if not merged_followup and any(
+        if merged_followup:
+            return {
+                "case_dict": case.model_dump(),
+                "intake_complete": True,
+                "next_question": None,
+                "query_intent": query_intent,
+                "route": "retrieve_and_assess",
+                "question_planning_metrics": {"duration_s": round(time.time() - t0, 4), "reason": "post_assessment_new_symptom_reassess"},
+            }
+        if any(
             kw in message.lower() for kw in ("actually", "started", "days", "hours", "weeks", "no ", "not ", "also ")
         ):
             _merge_extracted_facts(case, message, turn_id)
