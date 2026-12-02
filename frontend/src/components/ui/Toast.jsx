@@ -1,29 +1,25 @@
 // src/components/ui/Toast.jsx
 import React from 'react';
-import { CheckCircle2, AlertCircle, AlertTriangle, Info, X } from 'lucide-react';
+import { CheckCircle2, AlertCircle, AlertTriangle, Sparkles } from 'lucide-react';
 import { cn } from '../../utils/cn';
 
-const Toast = ({ id, type = 'info', message, onClose }) => {
+const Toast = ({ type = 'info', message }) => {
   const styles = {
     info: {
-      border: 'border-[var(--clinical-teal)]/40',
-      icon: Info,
-      iconColor: 'text-[var(--clinical-teal)]',
+      icon: Sparkles,
+      iconColor: 'text-[#3CAEA3]',
     },
     success: {
-      border: 'border-[var(--severity-routine)]/40',
       icon: CheckCircle2,
-      iconColor: 'text-[var(--severity-routine)]',
+      iconColor: 'text-emerald-400',
     },
     warning: {
-      border: 'border-[var(--severity-urgent)]/40',
       icon: AlertTriangle,
-      iconColor: 'text-[var(--severity-urgent)]',
+      iconColor: 'text-amber-400',
     },
     error: {
-      border: 'border-[var(--severity-emergency)]/40',
       icon: AlertCircle,
-      iconColor: 'text-[var(--severity-emergency)]',
+      iconColor: 'text-rose-400',
     },
   };
 
@@ -33,22 +29,11 @@ const Toast = ({ id, type = 'info', message, onClose }) => {
   return (
     <div
       className={cn(
-        'flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-[8px] border bg-[var(--bg-elevated)] shadow-lg text-xs text-[var(--text-primary)] transition-all duration-200 animate-fade-in',
-        config.border
+        'toast-pill inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium tracking-tight whitespace-nowrap shadow-[0_6px_20px_rgba(0,0,0,0.22)]'
       )}
     >
-      <div className="flex items-center gap-2.5 min-w-0">
-        <IconComponent size={16} className={cn('shrink-0', config.iconColor)} />
-        <span className="font-medium truncate">{message}</span>
-      </div>
-      <button
-        type="button"
-        onClick={() => onClose(id)}
-        className="p-1 rounded-[4px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] transition-colors cursor-pointer"
-        aria-label="Dismiss toast"
-      >
-        <X size={14} />
-      </button>
+      <IconComponent size={13} className={cn('shrink-0', config.iconColor)} />
+      <span>{message}</span>
     </div>
   );
 };
