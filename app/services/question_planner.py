@@ -21,17 +21,17 @@ class ClinicalGapResult(BaseModel):
 
 # Symptom-specific clinical discriminators used to ask dynamic, doctor-like follow-up questions
 SYMPTOM_DISCRIMINATORS: Dict[str, str] = {
-    "fever": "duration (how many days), severity/temperature (mild, high, or thermometer reading), and associated symptoms (chills, body ache, headache, cough, sore throat, rash, vomiting, or loose motions)",
-    "cough": "duration, whether it is dry or has phlegm/mucus, and associated symptoms (fever, sore throat, breathlessness, or chest discomfort)",
-    "headache": "when it started, severity (mild, moderate, or severe) and location, and associated symptoms (nausea, light sensitivity, fever, neck stiffness, or dizziness)",
-    "stomach pain": "duration, exact location in the abdomen, intensity, and associated symptoms (nausea, vomiting, loose motions, acidity, or fever)",
-    "abdominal pain": "duration, exact location in the abdomen, intensity, and associated symptoms (nausea, vomiting, loose motions, acidity, or fever)",
-    "sore throat": "duration, pain while swallowing, and associated symptoms (fever, cough, runny nose, or swollen glands)",
-    "vomiting": "duration and frequency, ability to keep fluids down, and associated symptoms (loose motions, abdominal pain, or fever)",
-    "diarrhea": "duration and frequency, hydration status, and associated symptoms (abdominal cramps, fever, or vomiting)",
-    "weakness": "duration, whether it is generalized tiredness or focal limb weakness, and associated symptoms (fever, dizziness, poor appetite, or breathlessness)",
-    "dizziness": "when it started, whether the room feels like spinning, and associated symptoms (nausea, headache, blurred vision, or fainting feeling)",
-    "rash": "when it appeared, where on the body it is, whether it itches/hurts, and associated symptoms (fever or joint pain)",
+    "fever": "duration (how many days), severity/temperature (mild, high, or thermometer reading), and associated symptoms (pain behind the eyes, joint or bone pain, chills, cough, sore throat, rash, vomiting, or loose motions)",
+    "cough": "duration, whether it is dry or brings up phlegm/sputum, and associated symptoms (fever, chills, scratchy throat, runny or blocked nose, breathlessness, or chest discomfort)",
+    "headache": "when it started, severity (mild, moderate, or severe), pain pattern (dull band-like pressure vs one-sided throbbing/pulsating pain), and associated symptoms (nausea/vomiting, light or sound sensitivity, fever, or dizziness)",
+    "stomach pain": "duration, whether there are abdominal cramps, intensity, and associated symptoms (nausea, vomiting, watery loose motions, or fever)",
+    "abdominal pain": "duration, whether there are abdominal cramps, intensity, and associated symptoms (nausea, vomiting, watery loose motions, or fever)",
+    "sore throat": "duration, whether it feels scratchy or painful while swallowing, and associated symptoms (runny or blocked nose, cough with or without phlegm, fever, or chills)",
+    "vomiting": "duration and frequency, ability to keep fluids down, and associated symptoms (watery loose motions, abdominal cramps, headache, or fever)",
+    "diarrhea": "duration, whether stools are watery, and associated symptoms (abdominal cramps, fever, or nausea/vomiting)",
+    "weakness": "duration, whether it is generalized body ache/weakness or focal limb weakness, and associated symptoms (high fever, chills, joint/bone pain, dizziness, or cough)",
+    "dizziness": "when it started, whether the room feels like spinning, and associated symptoms (nausea, headache, light sensitivity, or fever)",
+    "rash": "when it appeared, where on the body it is, whether it itches/hurts, and associated symptoms (high fever, pain behind the eyes, or joint/bone pain)",
 }
 
 
