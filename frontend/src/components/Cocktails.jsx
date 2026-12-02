@@ -5,68 +5,76 @@ import { workflowSteps, coreIntelligence } from '../../constants/index.js';
 const IOS_EASE = [0.16, 1, 0.3, 1];
 
 const EnergyStepConnector = ({ flip = false, delay = 0 }) => {
-	// Tilted diagonal S-curve sweeping from left/right edges like a lightning arc
+	// Smooth responsive S-curve with SVG orient="auto" arrowhead (MagicUI AnimatedBeam style)
 	const d = flip
-		? 'M 22 3 C 34 11, 78 14, 96 29'
-		: 'M 98 3 C 86 11, 42 14, 24 29';
-	const head = flip
-		? 'M 88 26 L 97 30 L 94 20.5'
-		: 'M 32 26 L 23 30 L 26 20.5';
+		? 'M 20 4 C 45 4, 115 30, 138 30'
+		: 'M 140 4 C 115 4, 45 30, 22 30';
+	const markerId = `goldArrow-${flip ? 'L' : 'R'}`;
+	const gradId = `goldBeam-${flip ? 'L' : 'R'}`;
 
 	return (
 		<div className="flex justify-center py-0.5" aria-hidden="true">
-			<motion.svg
-				width="120"
-				height="34"
-				viewBox="0 0 120 34"
+			<svg
+				viewBox="0 0 160 36"
 				fill="none"
-				animate={{ rotate: flip ? [-1.5, 1.5, -1.5] : [1.5, -1.5, 1.5] }}
-				transition={{ duration: 2.8, repeat: Infinity, ease: 'easeInOut', delay }}
-				className="overflow-visible"
+				className="w-32 sm:w-44 h-8 sm:h-9 overflow-visible"
 			>
 				<defs>
-					<linearGradient id={`goldBolt-${flip ? 'L' : 'R'}`} x1="0%" y1="0%" x2="100%" y2="100%">
+					<linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="0%">
 						<stop offset="0%" stopColor="#FEF08A" />
 						<stop offset="50%" stopColor="#FACC15" />
 						<stop offset="100%" stopColor="#F59E0B" />
 					</linearGradient>
+					<marker
+						id={markerId}
+						viewBox="0 0 10 10"
+						refX="7"
+						refY="5"
+						markerWidth="5.5"
+						markerHeight="5.5"
+						orient="auto-start-reverse"
+					>
+						<path
+							d="M 1.5 1.5 L 8.5 5 L 1.5 8.5"
+							fill="none"
+							stroke="#FACC15"
+							strokeWidth="2"
+							strokeLinecap="round"
+							strokeLinejoin="round"
+						/>
+					</marker>
 				</defs>
 
-				{/* Subtle base arc */}
-				<path d={d} stroke="var(--border-light)" strokeWidth="3.2" strokeLinecap="round" />
+				{/* Clean subtle base track */}
+				<path
+					d={d}
+					stroke="var(--border-light)"
+					strokeWidth="3"
+					strokeLinecap="round"
+					markerEnd={`url(#${markerId})`}
+				/>
 
-				{/* Electric golden lightning arc */}
+				{/* Smooth golden energy beam gliding along the curve */}
 				<motion.path
 					d={d}
-					stroke={`url(#goldBolt-${flip ? 'L' : 'R'})`}
-					strokeWidth="3.8"
+					stroke={`url(#${gradId})`}
+					strokeWidth="3.5"
 					strokeLinecap="round"
-					style={{ filter: 'drop-shadow(0 0 5px rgba(250, 204, 21, 0.5))' }}
-					initial={{ pathLength: 0.42, pathOffset: 0, opacity: 0.2 }}
+					style={{ filter: 'drop-shadow(0 0 5px rgba(250, 204, 21, 0.45))' }}
+					initial={{ pathLength: 0.35, pathOffset: 0, opacity: 0 }}
 					animate={{
-						pathOffset: [0, 0.62],
-						opacity: [0.25, 1, 1, 0.25],
+						pathOffset: [0, 0.68],
+						opacity: [0, 1, 1, 0],
 					}}
 					transition={{
-						duration: 1.05,
+						duration: 1.35,
 						repeat: Infinity,
-						repeatDelay: 0.35,
+						repeatDelay: 0.3,
 						delay,
-						ease: [0.22, 1, 0.36, 1],
+						ease: 'easeInOut',
 					}}
 				/>
-
-				{/* Tilted Golden Arrowhead */}
-				<motion.path
-					d={head}
-					stroke="#FACC15"
-					strokeWidth="3.2"
-					strokeLinecap="round"
-					strokeLinejoin="round"
-					animate={{ opacity: [0.5, 1, 0.5] }}
-					transition={{ duration: 1.4, repeat: Infinity, delay, ease: 'easeInOut' }}
-				/>
-			</motion.svg>
+			</svg>
 		</div>
 	);
 };

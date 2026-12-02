@@ -1,6 +1,6 @@
 // src/components/About.jsx
 import { useRef, useState, useEffect } from 'react';
-import { motion, useScroll, useTransform } from 'motion/react';
+import { motion, useScroll, useTransform, useSpring } from 'motion/react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 const GALLERY_IMAGES = [
@@ -20,8 +20,13 @@ const About = () => {
     target: sectionRef,
     offset: ['start end', 'end start'],
   });
-  const leftParallax = useTransform(scrollYProgress, [0, 1], [-18, 18]);
-  const rightParallax = useTransform(scrollYProgress, [0, 1], [18, -18]);
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 110,
+    damping: 26,
+    mass: 0.4,
+  });
+  const leftParallax = useTransform(smoothProgress, [0, 1], [-16, 16]);
+  const rightParallax = useTransform(smoothProgress, [0, 1], [16, -16]);
 
   // Gentle auto-advance on mobile carousel unless user interacts
   useEffect(() => {
