@@ -1,6 +1,6 @@
 # BluCare+ Medical RAG Baseline — Comprehensive Failure Analysis
 
-**Execution Timestamp**: 2026-11-30T11:52:23.349883+00:00  
+**Execution Timestamp**: 2026-11-30T19:41:02.236328+00:00  
 **Evaluator Model**: `openai/gpt-oss-20b`  
 **Embedding Model**: `BAAI/bge-small-en-v1.5`  
 **Reranker Model**: `BAAI/bge-reranker-base`  

@@ -1,7 +1,7 @@
 # --- LangChain / LangGraph core ---
 langchain==0.3.27
 langchain-core==0.3.79
-langchain-community==0.3.14
+langchain-community==0.3.17
 langgraph==0.2.62
 langchain-groq==0.2.1
 
