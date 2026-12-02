@@ -22,31 +22,31 @@ const WarningAccordion = ({ warningSigns = [], riskLevel = 'routine' }) => {
   // Emergency Banner: Non-collapsible, always immediately visible
   if (isEmergency) {
     return (
-      <div className="rounded-[10px] bg-rose-950/30 border border-rose-500/40 p-4 space-y-3 animate-fade-in">
-        <div className="flex items-center justify-between gap-3 text-rose-400">
+      <div className="rounded-[10px] bg-[var(--severity-emergency)]/10 border border-[var(--severity-emergency)]/30 p-4 space-y-3 animate-fade-in">
+        <div className="flex items-center justify-between gap-3 text-[var(--severity-emergency)]">
           <div className="flex items-center gap-2 font-semibold text-xs uppercase tracking-wider">
-            <AlertCircle size={16} className="text-rose-500 shrink-0 animate-pulse" />
+            <AlertCircle size={16} className="text-[var(--severity-emergency)] shrink-0 animate-pulse" />
             <span>Emergency / Urgent Red-Flag Protocol Detected</span>
           </div>
-          <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 font-bold border border-rose-500/30">
+          <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[var(--severity-emergency)]/15 text-[var(--severity-emergency)] font-bold border border-[var(--severity-emergency)]/30">
             IMMEDIATE ACTION
           </span>
         </div>
 
-        <p className="text-xs text-rose-200 leading-relaxed font-medium">
+        <p className="text-xs text-[var(--text-primary)] leading-relaxed font-medium">
           Your reported symptoms or clinical parameters require immediate emergency medical evaluation. Do not delay care.
         </p>
 
         {warningSigns.length > 0 && (
-          <ul className="space-y-1 pl-4 list-disc text-xs text-rose-200/90 leading-relaxed">
+          <ul className="space-y-1 pl-4 list-disc text-xs text-[var(--text-secondary)] leading-relaxed">
             {warningSigns.map((w, idx) => (
               <li key={idx}>{getWarningText(w)}</li>
             ))}
           </ul>
         )}
 
-        <div className="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-rose-500/30">
-          <span className="text-[11px] text-rose-300/80">
+        <div className="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--severity-emergency)]/25">
+          <span className="text-[11px] text-[var(--text-secondary)]">
             Contact national emergency services or proceed to nearest casualty ward:
           </span>
           <a

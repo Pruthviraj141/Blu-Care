@@ -143,18 +143,18 @@ export const SingleFacilityCard = ({ facility, rank = 1 }) => {
     if (c.includes('hospital')) {
       return {
         label: 'Hospital',
-        color: 'text-rose-300 bg-rose-500/15 border-rose-500/30',
+        color: 'text-[var(--severity-emergency)] bg-[var(--severity-emergency)]/12 border-[var(--severity-emergency)]/25',
       };
     }
     if (c.includes('clinic')) {
       return {
         label: 'Clinic',
-        color: 'text-[var(--clinical-teal)] bg-[var(--clinical-teal)]/15 border-[var(--clinical-teal)]/30',
+        color: 'text-[var(--clinical-teal)] bg-[var(--clinical-teal)]/12 border-[var(--clinical-teal)]/25',
       };
     }
     return {
       label: 'Doctor / Practice',
-      color: 'text-amber-300 bg-amber-500/15 border-amber-500/30',
+      color: 'text-[var(--severity-warning)] bg-[var(--severity-warning)]/12 border-[var(--severity-warning)]/25',
     };
   };
 
@@ -199,7 +199,7 @@ export const SingleFacilityCard = ({ facility, rank = 1 }) => {
           </span>
 
           {emergency === 'yes' && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 font-bold border border-rose-500/30">
+            <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded bg-[var(--severity-emergency)]/12 text-[var(--severity-emergency)] font-bold border border-[var(--severity-emergency)]/25">
               <span className="w-1.5 h-1.5 rounded-full bg-rose-400 animate-pulse" />
               24/7 ER Casualty
             </span>

@@ -200,25 +200,25 @@ const HospitalsPage = () => {
       <div className="space-y-6 max-w-4xl mx-auto pb-24">
         {/* Permission Denied Notice with City Selectors */}
         {locationState === 'denied' && (
-          <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 space-y-3">
+          <div className="p-4 rounded-2xl bg-[var(--severity-warning)]/10 border border-[var(--severity-warning)]/30 text-[var(--text-primary)] space-y-3 shadow-xs">
             <div className="flex items-start gap-3">
-              <AlertTriangle className="text-amber-400 shrink-0 mt-0.5" size={20} />
+              <AlertTriangle className="text-[var(--severity-warning)] shrink-0 mt-0.5" size={20} />
               <div>
-                <h4 className="text-sm font-bold text-amber-300">Device Location Access Needed</h4>
-                <p className="text-xs text-amber-200/80 mt-0.5">
+                <h4 className="text-sm font-bold text-[var(--text-primary)]">Device Location Access Needed</h4>
+                <p className="text-xs text-[var(--text-secondary)] mt-0.5">
                   {errorMessage || 'Browser geolocation was not provided. Please choose a city below or enable GPS permissions to locate real nearby facilities.'}
                 </p>
               </div>
             </div>
-            <div className="pt-2 border-t border-amber-500/20">
-              <span className="text-xs font-semibold text-amber-300 block mb-2">Or select your metropolitan area:</span>
+            <div className="pt-2 border-t border-[var(--severity-warning)]/20">
+              <span className="text-xs font-semibold text-[var(--text-primary)] block mb-2">Or select your metropolitan area:</span>
               <div className="flex flex-wrap gap-2">
                 {PRESET_CITIES.map((city) => (
                   <button
                     key={city.name}
                     type="button"
                     onClick={() => handleSelectCity(city)}
-                    className="px-3 py-1.5 rounded-lg text-xs bg-[var(--bg-surface)] border border-amber-500/30 hover:border-amber-400 text-amber-100 hover:bg-amber-500/20 transition-colors cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--severity-warning)] text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer shadow-2xs"
                   >
                     📍 {city.name}
                   </button>
@@ -226,7 +226,7 @@ const HospitalsPage = () => {
                 <button
                   type="button"
                   onClick={requestLocation}
-                  className="px-3 py-1.5 rounded-[6px] text-xs bg-[var(--accent-primary)] text-[#101316] font-medium hover:bg-[var(--accent-hover)] transition-colors cursor-pointer ml-auto"
+                  className="px-3.5 py-1.5 rounded-[8px] text-xs bg-[var(--accent-primary)] text-white font-medium hover:bg-[var(--accent-hover)] transition-colors cursor-pointer ml-auto shadow-xs"
                 >
                   Enable GPS Location
                 </button>
@@ -454,13 +454,13 @@ const HospitalsPage = () => {
               href={gmapsHospitalsUrl}
               target="_blank"
               rel="noreferrer"
-              className="p-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-rose-500/40 text-rose-300 hover:bg-rose-500/10 transition-all flex items-center justify-between group cursor-pointer shadow-sm"
+              className="p-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--severity-emergency)]/50 text-[var(--severity-emergency)] hover:bg-[var(--bg-elevated)] transition-all flex items-center justify-between group cursor-pointer shadow-sm"
             >
               <div className="flex items-center gap-2">
-                <Building2 size={16} className="text-rose-400 group-hover:scale-110 transition-transform" />
+                <Building2 size={16} className="text-[var(--severity-emergency)] group-hover:scale-110 transition-transform" />
                 <span className="text-xs font-medium text-[var(--text-primary)]">Hospitals Near Me</span>
               </div>
-              <ExternalLink size={13} className="text-rose-400 opacity-70 group-hover:opacity-100 transition-opacity" />
+              <ExternalLink size={13} className="text-[var(--severity-emergency)] opacity-75 group-hover:opacity-100 transition-opacity" />
             </a>
 
             <a
@@ -480,13 +480,13 @@ const HospitalsPage = () => {
               href={gmapsEmergencyUrl}
               target="_blank"
               rel="noreferrer"
-              className="p-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-amber-500/40 text-amber-300 hover:bg-amber-500/10 transition-all flex items-center justify-between group cursor-pointer shadow-sm"
+              className="p-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--severity-warning)]/50 text-[var(--severity-warning)] hover:bg-[var(--bg-elevated)] transition-all flex items-center justify-between group cursor-pointer shadow-sm"
             >
               <div className="flex items-center gap-2">
-                <AlertTriangle size={16} className="text-amber-400 group-hover:scale-110 transition-transform" />
+                <AlertTriangle size={16} className="text-[var(--severity-warning)] group-hover:scale-110 transition-transform" />
                 <span className="text-xs font-medium text-[var(--text-primary)]">24/7 Casualty / ER</span>
               </div>
-              <ExternalLink size={13} className="text-amber-400 opacity-70 group-hover:opacity-100 transition-opacity" />
+              <ExternalLink size={13} className="text-[var(--severity-warning)] opacity-75 group-hover:opacity-100 transition-opacity" />
             </a>
           </div>
         </div>

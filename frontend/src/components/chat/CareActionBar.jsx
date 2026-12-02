@@ -35,7 +35,7 @@ const CareActionBar = ({
               onClick={() => handleClick(act.id, act.condition_id)}
               className={`inline-flex items-center gap-2 h-9 px-3.5 rounded-[8px] text-xs font-medium cursor-pointer transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed ${
                 isAyu
-                  ? 'bg-[#FFFFFF] hover:bg-[#E6F4F1] text-[#14313A] border border-[#D8E6E8]'
+                  ? 'bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-subtle)]'
                   : 'bg-[#0E7C86] hover:bg-[#0A5C64] text-white border border-[#0E7C86] shadow-xs'
               }`}
             >

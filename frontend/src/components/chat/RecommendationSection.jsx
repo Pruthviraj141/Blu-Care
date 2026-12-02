@@ -148,7 +148,7 @@ const RecommendationSection = ({ recommendedActions = [], ayurvedicGuidance = nu
               )}
 
               {ayurvedicGuidance.safety_and_contraindications?.length > 0 && (
-                <div className="text-[11px] text-amber-300 pt-1">
+                <div className="text-[11px] text-amber-800 pt-1">
                   <span className="font-medium">⚠️ Safety & Contraindications:</span>
                   <ul className="list-disc list-inside space-y-0.5 pl-1 mt-0.5">
                     {ayurvedicGuidance.safety_and_contraindications.map((contra, i) => (
