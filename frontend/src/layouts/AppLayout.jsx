@@ -3,14 +3,13 @@ import React, { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import Sidebar from '../components/navigation/Sidebar';
 import TopHeader from '../components/navigation/TopHeader';
-import MobileNavigation from '../components/navigation/MobileNavigation';
 
 const AppLayout = () => {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   return (
-    <div className="workspace-root flex h-screen w-screen bg-[var(--bg-app)] text-[var(--text-primary)] font-sans overflow-hidden relative antialiased selection:bg-[var(--accent-primary)]/20 selection:text-[var(--accent-primary)]">
+    <div className="workspace-root flex h-dvh w-full bg-[var(--bg-app)] text-[var(--text-primary)] font-sans overflow-hidden relative antialiased selection:bg-[var(--accent-primary)]/20 selection:text-[var(--accent-primary)]">
       {/* Sidebar Navigation Shell (Desktop + Mobile Drawer) */}
       <Sidebar
         isCollapsed={isCollapsed}
@@ -29,14 +28,11 @@ const AppLayout = () => {
         />
 
         {/* Scrollable Main Workspace Content Canvas */}
-        <main className="flex-1 overflow-y-auto px-3 sm:px-6 md:px-8 pt-4 pb-20 md:pb-8">
-          <div className="w-full max-w-6xl mx-auto">
+        <main className="flex-1 flex flex-col min-h-0 overflow-y-auto px-3 sm:px-6 md:px-8 pt-2 sm:pt-4 pb-2 sm:pb-4 md:pb-8 bg-[var(--bg-app)]">
+          <div className="w-full max-w-6xl mx-auto flex-1 flex flex-col min-h-0">
             <Outlet />
           </div>
         </main>
-
-        {/* Ergonomic Mobile Bottom Navigation Bar */}
-        <MobileNavigation />
       </div>
     </div>
   );
