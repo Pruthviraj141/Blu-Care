@@ -5,19 +5,26 @@ import { workflowSteps, coreIntelligence } from '../../constants/index.js';
 const IOS_EASE = [0.16, 1, 0.3, 1];
 
 const EnergyStepConnector = ({ flip = false, delay = 0 }) => {
-	// Smooth half-round C-arc centered between cards, alternating left/right
+	// Shallow, elongated organic curve (non-circular) with scroll-triggered anime draw-in
 	const d = flip
-		? 'M 60 3 C 24 3, 24 39, 60 39'
-		: 'M 60 3 C 96 3, 96 39, 60 39';
+		? 'M 60 2 C 44 12, 44 26, 60 38'
+		: 'M 60 2 C 76 12, 76 26, 60 38';
 	const markerId = `goldArrow-${flip ? 'L' : 'R'}`;
 	const gradId = `goldBeam-${flip ? 'L' : 'R'}`;
 
 	return (
-		<div className="flex justify-center py-0.5" aria-hidden="true">
+		<motion.div
+			initial={{ opacity: 0, scaleY: 0.35, y: -6 }}
+			whileInView={{ opacity: 1, scaleY: 1, y: 0 }}
+			viewport={{ once: false, amount: 0.25 }}
+			transition={{ duration: 0.5, delay: delay * 0.5, ease: IOS_EASE }}
+			className="flex justify-center py-0.5 origin-top"
+			aria-hidden="true"
+		>
 			<svg
-				viewBox="0 0 120 44"
+				viewBox="0 0 120 42"
 				fill="none"
-				className="w-28 sm:w-32 h-10 sm:h-11 overflow-visible"
+				className="w-28 sm:w-32 h-9 sm:h-10 overflow-visible"
 			>
 				<defs>
 					<linearGradient id={gradId} x1="0%" y1="0%" x2="0%" y2="100%">
@@ -45,7 +52,7 @@ const EnergyStepConnector = ({ flip = false, delay = 0 }) => {
 					</marker>
 				</defs>
 
-				{/* Subtle half-round base guide */}
+				{/* Subtle elongated base guide */}
 				<path
 					d={d}
 					stroke="var(--border-light)"
@@ -54,7 +61,7 @@ const EnergyStepConnector = ({ flip = false, delay = 0 }) => {
 					markerEnd={`url(#${markerId})`}
 				/>
 
-				{/* Smooth golden energy beam gliding along the half-round arc */}
+				{/* Smooth golden energy beam gliding along the curve */}
 				<motion.path
 					d={d}
 					stroke={`url(#${gradId})`}
@@ -75,7 +82,7 @@ const EnergyStepConnector = ({ flip = false, delay = 0 }) => {
 					}}
 				/>
 			</svg>
-		</div>
+		</motion.div>
 	);
 };
 
