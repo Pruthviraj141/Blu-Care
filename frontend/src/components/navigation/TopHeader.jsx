@@ -1,33 +1,29 @@
 // src/components/navigation/TopHeader.jsx
 import React, { useState, useEffect, useRef } from 'react';
+import { flushSync } from 'react-dom';
 import {
   Sun,
   Moon,
-  Plus,
-  Activity,
   Menu,
-  ShieldAlert,
   User,
   Settings,
   HelpCircle,
   ChevronDown,
   LogOut,
   PhoneCall,
-  ExternalLink,
 } from 'lucide-react';
 import { useNavigate, useParams, useLocation, NavLink } from 'react-router-dom';
 import { useUser, useClerk } from '@clerk/clerk-react';
-import { getSessionById, createSession } from '../../utils/chatStorage';
+import { getSessionById } from '../../utils/chatStorage';
 import { useToast } from '../../contexts/ToastContext';
-import Button from '../common/Button';
 import IconButton from '../common/IconButton';
 
 const routeLabels = {
-  '/app/chat': 'Clinical Intake & Triage',
-  '/app/hospitals': 'Verified Facilities & Emergency SOS',
-  '/app/profile': 'Patient Profile & Medical History',
-  '/app/settings': 'Care Protocol & AI Sensitivity',
-  '/app/help': 'Help & Safety Documentation',
+  '/app/chat': 'BluCare+',
+  '/app/hospitals': 'Hospitals & Clinics',
+  '/app/profile': 'Health Profile',
+  '/app/settings': 'Settings',
+  '/app/help': 'Help & Emergency',
 };
 
 const TopHeader = ({ isCollapsed, setIsCollapsed, onOpenMobileSidebar }) => {
@@ -43,7 +39,11 @@ const TopHeader = ({ isCollapsed, setIsCollapsed, onOpenMobileSidebar }) => {
   const { signOut } = useClerk();
 
   const currentSession = sessionId ? getSessionById(sessionId) : null;
-  const activeLabel = routeLabels[location.pathname] || (currentSession ? currentSession.title : 'Clinical Intake & Triage');
+  const sessionLabel =
+    currentSession?.title && currentSession.title !== 'New Health Consultation'
+      ? currentSession.title
+      : 'BluCare+';
+  const activeLabel = routeLabels[location.pathname] || sessionLabel;
 
   const displayName = user?.fullName || user?.firstName || 'Patient';
   const displayEmail = user?.primaryEmailAddress?.emailAddress || 'patient@ragblucare.ai';
@@ -65,15 +65,53 @@ const TopHeader = ({ isCollapsed, setIsCollapsed, onOpenMobileSidebar }) => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const toggleTheme = () => {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
-  };
+  const toggleTheme = (e) => {
+    const nextTheme = theme === 'dark' ? 'light' : 'dark';
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const handleNewChat = () => {
-    const newSess = createSession('New Health Consultation');
-    window.dispatchEvent(new Event('blucare_sessions_updated'));
-    navigate(`/app/chat/${newSess.id}`);
-    addToast('New consultation initialized', 'info');
+    if (!document.startViewTransition || prefersReducedMotion) {
+      setTheme(nextTheme);
+      return;
+    }
+
+    const rect = e?.currentTarget?.getBoundingClientRect?.();
+    const x = e?.clientX || (rect ? rect.left + rect.width / 2 : window.innerWidth / 2);
+    const y = e?.clientY || (rect ? rect.top + rect.height / 2 : window.innerHeight / 2);
+
+    const endRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y)
+    );
+
+    document.documentElement.classList.add('theme-transitioning');
+
+    const transition = document.startViewTransition(() => {
+      flushSync(() => {
+        document.documentElement.setAttribute('data-theme', nextTheme);
+        localStorage.setItem('blucare_theme', nextTheme);
+        setTheme(nextTheme);
+      });
+    });
+
+    transition.ready.then(() => {
+      document.documentElement.animate(
+        {
+          clipPath: [
+            `circle(0px at ${x}px ${y}px)`,
+            `circle(${endRadius}px at ${x}px ${y}px)`,
+          ],
+        },
+        {
+          duration: 1050,
+          easing: 'cubic-bezier(0.25, 1, 0.35, 1)',
+          pseudoElement: '::view-transition-new(root)',
+        }
+      );
+    });
+
+    transition.finished.finally(() => {
+      document.documentElement.classList.remove('theme-transitioning');
+    });
   };
 
   const handleSignOut = async () => {
@@ -83,51 +121,40 @@ const TopHeader = ({ isCollapsed, setIsCollapsed, onOpenMobileSidebar }) => {
   };
 
   return (
-    <header className="w-full h-14 shrink-0 bg-[var(--bg-app)]/90 backdrop-blur-md border-b border-[var(--border-subtle)] flex items-center justify-between px-3 sm:px-6 relative z-30">
+    <header className="w-full h-14 shrink-0 bg-[var(--bg-app)]/95 backdrop-blur-sm border-b border-[var(--border-subtle)] flex items-center justify-between px-3 sm:px-6 relative z-30">
       {/* Left: Mobile Sidebar Toggle & Location Title */}
-      <div className="flex items-center gap-2.5 min-w-0">
+      <div className="flex items-center gap-2 min-w-0">
         {/* Mobile menu button */}
         <button
           type="button"
           onClick={onOpenMobileSidebar}
-          className="md:hidden p-1.5 rounded-[5px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer"
-          title="Open Consultations History"
-          aria-label="Open Consultations History"
+          className="md:hidden min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer"
+          title="Open Menu"
+          aria-label="Open Menu"
         >
-          <Menu size={18} />
+          <Menu size={19} />
         </button>
 
         {/* Current Context / Breadcrumb */}
         <div className="flex items-center gap-2 min-w-0">
           <div className="w-2 h-2 rounded-full bg-[var(--clinical-teal)] shrink-0 hidden sm:inline-block" />
-          <h1 className="text-xs sm:text-sm font-medium text-[var(--text-primary)] truncate tracking-tight">
+          <h1 className="text-sm font-semibold text-[var(--text-primary)] truncate tracking-tight">
             {activeLabel}
           </h1>
         </div>
       </div>
 
-      {/* Right Cluster: Emergency 108, New Consultation, Theme Toggle, Profile Menu */}
+      {/* Right Cluster: Emergency 108, Theme Toggle, Profile Menu */}
       <div className="flex items-center gap-2 sm:gap-3">
         {/* Emergency SOS Shortcut */}
         <a
           href="tel:108"
-          className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[5px] bg-[var(--severity-emergency)]/15 border border-[var(--severity-emergency)]/30 text-[var(--severity-emergency)] text-[11px] font-mono font-semibold hover:bg-[var(--severity-emergency)]/25 transition-colors no-underline"
+          className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--severity-emergency)]/15 border border-[var(--severity-emergency)]/30 text-[var(--severity-emergency)] text-[11px] font-mono font-semibold hover:bg-[var(--severity-emergency)]/25 transition-colors no-underline"
           title="Direct Emergency Ambulance Dial (108)"
         >
           <PhoneCall size={12} className="animate-pulse" />
           <span>SOS 108</span>
         </a>
-
-        {/* Quick New Chat Button (Desktop) */}
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={handleNewChat}
-          icon={Plus}
-          className="hidden lg:inline-flex text-xs h-8"
-        >
-          New Chat
-        </Button>
 
         {/* Theme Toggle */}
         <IconButton

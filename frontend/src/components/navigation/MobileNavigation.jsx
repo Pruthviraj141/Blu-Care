@@ -1,24 +1,24 @@
 // src/components/navigation/MobileNavigation.jsx
 import React from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { motion } from 'motion/react';
 import {
   MessageSquare,
   Building2,
   User,
   Settings,
   Plus,
-  PhoneCall,
-  Activity,
 } from 'lucide-react';
 import { createSession } from '../../utils/chatStorage';
 import { useToast } from '../../contexts/ToastContext';
 
 /**
- * World-Class Mobile Bottom Navigation Bar
- * Ergonomic thumb-reach for mobile viewports
+ * Sleek Top Pill Navigation Strip for Mobile Viewports
+ * Placed cleanly below TopHeader so the chat composer sits flush at the bottom
  */
 const MobileNavigation = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { addToast } = useToast();
 
   const handleQuickNewChat = () => {
@@ -29,90 +29,69 @@ const MobileNavigation = () => {
   };
 
   const navItems = [
-    {
-      to: '/app/chat',
-      label: 'Consultation',
-      icon: MessageSquare,
-    },
-    {
-      to: '/app/hospitals',
-      label: 'Facilities',
-      icon: Building2,
-    },
-    {
-      to: '/app/profile',
-      label: 'Profile',
-      icon: User,
-    },
-    {
-      to: '/app/settings',
-      label: 'Settings',
-      icon: Settings,
-    },
+    { to: '/app/chat', label: 'Chat', icon: MessageSquare },
+    { to: '/app/hospitals', label: 'Facilities', icon: Building2 },
+    { to: '/app/profile', label: 'Profile', icon: User },
+    { to: '/app/settings', label: 'Settings', icon: Settings },
   ];
 
   return (
     <nav
-      aria-label="Mobile Bottom Navigation"
-      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--bg-surface)]/95 backdrop-blur-md border-t border-[var(--border-subtle)] px-2 py-1 safe-area-pb"
+      aria-label="Mobile Navigation"
+      className="md:hidden w-full shrink-0 bg-white/90 backdrop-blur-xl border-b border-[#D8E6E8] px-2.5 py-1.5 z-20"
     >
-      <div className="flex items-center justify-around h-14 max-w-lg mx-auto">
-        {navItems.slice(0, 2).map((item) => {
+      <div className="flex items-center justify-between gap-1 max-w-md mx-auto">
+        {navItems.map((item) => {
           const Icon = item.icon;
+          const isActive =
+            item.to === '/app/chat'
+              ? location.pathname.startsWith('/app/chat')
+              : location.pathname === item.to;
+
           return (
             <NavLink
               key={item.to}
               to={item.to}
-              className={({ isActive }) =>
-                `flex flex-col items-center justify-center gap-1 flex-1 py-1 px-2 rounded-[6px] no-underline transition-colors ${
-                  isActive
-                    ? 'text-[var(--clinical-teal)] font-medium'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                }`
-              }
+              className="relative flex items-center justify-center gap-1.5 flex-1 min-h-[36px] px-2 py-1 rounded-full no-underline select-none active:scale-95 transition-transform"
             >
-              <Icon size={18} />
-              <span className="text-[10px] tracking-tight">{item.label}</span>
+              {isActive && (
+                <motion.span
+                  layoutId="mobileTopNavActivePill"
+                  transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                  className="absolute inset-0 rounded-full bg-[#E6F4F1] border border-[#0E7C86]/25"
+                />
+              )}
+              <Icon
+                size={14}
+                strokeWidth={isActive ? 2.3 : 1.9}
+                className={`relative z-10 shrink-0 transition-colors duration-200 ${
+                  isActive ? 'text-[#0E7C86]' : 'text-[#526D75]'
+                }`}
+              />
+              <span
+                className={`relative z-10 text-[11px] tracking-tight truncate transition-colors duration-200 ${
+                  isActive ? 'text-[#0E7C86] font-semibold' : 'text-[#526D75] font-medium'
+                }`}
+              >
+                {item.label}
+              </span>
             </NavLink>
           );
         })}
 
-        {/* Center Quick New Consultation Button */}
-        <div className="flex items-center justify-center px-1">
-          <button
-            type="button"
-            onClick={handleQuickNewChat}
-            className="w-10 h-10 rounded-[8px] bg-[var(--accent-primary)] text-[#101316] flex items-center justify-center shadow-sm active:scale-95 transition-transform cursor-pointer"
-            title="Start New Assessment"
-            aria-label="Start New Assessment"
-          >
-            <Plus size={20} strokeWidth={2.5} />
-          </button>
-        </div>
-
-        {navItems.slice(2).map((item) => {
-          const Icon = item.icon;
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              className={({ isActive }) =>
-                `flex flex-col items-center justify-center gap-1 flex-1 py-1 px-2 rounded-[6px] no-underline transition-colors ${
-                  isActive
-                    ? 'text-[var(--clinical-teal)] font-medium'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                }`
-              }
-            >
-              <Icon size={18} />
-              <span className="text-[10px] tracking-tight">{item.label}</span>
-            </NavLink>
-          );
-        })}
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.9 }}
+          onClick={handleQuickNewChat}
+          className="w-8 h-8 rounded-full bg-[#0E7C86] text-white flex items-center justify-center shrink-0 shadow-xs hover:bg-[#0A5C64] transition-colors cursor-pointer ml-0.5"
+          title="New Chat"
+          aria-label="New Chat"
+        >
+          <Plus size={16} strokeWidth={2.4} />
+        </motion.button>
       </div>
     </nav>
   );
 };
 
 export default MobileNavigation;
-
