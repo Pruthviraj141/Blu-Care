@@ -3,10 +3,13 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import GlassCard from '../components/ui/GlassCard';
 import ChatMessage from '../components/chat/ChatMessage';
+import StreamingMessage from '../components/chat/StreamingMessage';
 import TypingIndicator from '../components/chat/TypingIndicator';
 import AssessmentSkeleton from '../components/chat/AssessmentSkeleton';
 import BlurText from '../components/reactbits/BlurText';
 import SpotlightCard from '../components/reactbits/SpotlightCard';
+import BluCareLogo from '../components/common/BluCareLogo';
+import { motion } from 'motion/react';
 import { useToast } from '../contexts/ToastContext';
 import { logger } from '../utils/logger';
 import { useAuth } from '@clerk/clerk-react';
@@ -75,8 +78,10 @@ const MultiRagChatPage = () => {
   const [messages, setMessages] = useState([]);
   const [inputQuery, setInputQuery] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [streamingText, setStreamingText] = useState(null);
   const [activeActionId, setActiveActionId] = useState(null);
-  const [thinkingStep, setThinkingStep] = useState('Analyzing clinical guidelines...');
+  const [thinkingStep, setThinkingStep] = useState('Understanding your symptoms...');
+  const streamTimerRef = useRef(null);
 
   // Citations drawer state
   const [showCitationDrawer, setShowCitationDrawer] = useState(false);
@@ -134,7 +139,27 @@ const MultiRagChatPage = () => {
 
   useEffect(() => {
     scrollToBottom();
-  }, [messages, isLoading, thinkingStep]);
+  }, [messages, isLoading, thinkingStep, streamingText]);
+
+  // Keep latest message visible above composer when mobile keyboard opens/resizes
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const handleViewportResize = () => {
+      if (document.activeElement === textareaRef.current) {
+        setTimeout(() => {
+          if (chatContainerRef.current) {
+            chatContainerRef.current.scrollTo({
+              top: chatContainerRef.current.scrollHeight,
+              behavior: 'smooth',
+            });
+          }
+        }, 80);
+      }
+    };
+    vv.addEventListener('resize', handleViewportResize);
+    return () => vv.removeEventListener('resize', handleViewportResize);
+  }, []);
 
   // Monitor scroll for scroll-to-bottom floating button
   const handleScroll = () => {
@@ -153,12 +178,12 @@ const MultiRagChatPage = () => {
     }
   };
 
-  // Suggested prompt pills for clean empty state
+  // Suggested prompt pills in everyday Indian English
   const suggestedPrompts = [
-    'I have had a fever for two days',
-    'Explain my blood report',
-    'What medicine is commonly prescribed for migraine?',
-    'Help me understand this diagnosis',
+    'I have had a fever and body ache for 2 days',
+    'Explain my blood test report',
+    'What should I do for a bad headache or migraine?',
+    'Help me understand my doctor’s prescription',
   ];
 
   // ----------------------------------------------------
@@ -460,16 +485,41 @@ const MultiRagChatPage = () => {
         ...(chatData.sources && { sources: chatData.sources }),
       };
 
-      const updatedMsgs = [...newMessages, botMessage];
-      setMessages(updatedMsgs);
-      const finalSess = updateSession(targetSess.id, {
-        messages: updatedMsgs,
-        threadId: activeThreadId,
-      });
-      if (finalSess) {
-        setCurrentSession(finalSess);
-      }
+      const commitFinalMessage = () => {
+        setStreamingText(null);
+        const updatedMsgs = [...newMessages, botMessage];
+        setMessages(updatedMsgs);
+        const finalSess = updateSession(targetSess.id, {
+          messages: updatedMsgs,
+          threadId: activeThreadId,
+        });
+        if (finalSess) {
+          setCurrentSession(finalSess);
+        }
+      };
+
       setIsLoading(false);
+
+      // Stream text word-by-word like ChatGPT when conversational text is returned
+      const rawText = botMessage.text || '';
+      const words = rawText.split(/(\s+)/);
+      if (!botMessage.assessment && words.length > 3) {
+        if (streamTimerRef.current) clearInterval(streamTimerRef.current);
+        let idx = 0;
+        setStreamingText('');
+        streamTimerRef.current = setInterval(() => {
+          idx += 2;
+          if (idx >= words.length) {
+            clearInterval(streamTimerRef.current);
+            streamTimerRef.current = null;
+            commitFinalMessage();
+          } else {
+            setStreamingText(words.slice(0, idx).join(''));
+          }
+        }, 26);
+      } else {
+        commitFinalMessage();
+      }
     } catch (err) {
       clearInterval(thinkingInterval);
 
@@ -594,7 +644,7 @@ const MultiRagChatPage = () => {
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className="flex flex-col h-[calc(100vh-100px)] min-h-[580px] relative overflow-hidden"
+      className="flex flex-col flex-1 h-full min-h-0 relative overflow-hidden"
     >
       {/* DRAG & DROP OVERLAY DROPZONE */}
       {isDragging && (
@@ -608,84 +658,126 @@ const MultiRagChatPage = () => {
       )}
 
       {/* MAIN CONVERSATION WORKSPACE & CITATIONS CONTAINER */}
-      <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start overflow-hidden pt-2">
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch overflow-hidden pt-2">
         {/* Messages Feed Column */}
-        <div className={showCitationDrawer ? 'lg:col-span-8 flex flex-col h-full overflow-hidden' : 'lg:col-span-12 flex flex-col h-full overflow-hidden'}>
+        <div className={showCitationDrawer ? 'lg:col-span-8 flex flex-col h-full min-h-0 overflow-hidden' : 'lg:col-span-12 flex flex-col h-full min-h-0 overflow-hidden'}>
           {/* Scrollable Conversation Stream */}
           <div
             ref={chatContainerRef}
             onScroll={handleScroll}
-            className="flex-1 overflow-y-auto pr-2 space-y-4 scroll-smooth relative"
+            className="flex-1 min-h-0 overflow-y-auto overscroll-contain pr-1 sm:pr-2 pb-4 space-y-4 scroll-smooth relative"
           >
             {/* MINIMAL LINEAR / APPLE NOTES WELCOME STATE */}
             {messages.length === 0 && (
-              <div className="h-full flex flex-col items-center justify-center py-12 text-center max-w-xl mx-auto space-y-8 animate-fade-in my-auto">
+              <div
+                key={currentSession?.id || sessionId || 'new'}
+                className="h-full flex flex-col items-center justify-center py-8 sm:py-12 text-center max-w-xl mx-auto space-y-6 sm:space-y-8 my-auto"
+              >
                 <div className="space-y-3">
-                  <div className="w-12 h-12 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--clinical-teal)] flex items-center justify-center mx-auto shadow-sm">
-                    <Sparkles size={22} />
-                  </div>
-                  <h1 className="text-2xl sm:text-3xl font-medium text-[var(--text-primary)] tracking-tight">
+                  <motion.div
+                    initial={{ filter: 'blur(10px)', opacity: 0, y: 18 }}
+                    animate={{ filter: 'blur(0px)', opacity: 1, y: 0 }}
+                    transition={{ duration: 0.85, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}
+                    className="flex justify-center"
+                  >
+                    <BluCareLogo size={48} className="shadow-md rounded-2xl" />
+                  </motion.div>
+                  <motion.h1
+                    initial={{ filter: 'blur(10px)', opacity: 0, y: 18 }}
+                    animate={{ filter: 'blur(0px)', opacity: 1, y: 0 }}
+                    transition={{ duration: 0.85, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
+                    className="text-2xl sm:text-3xl font-medium text-[var(--text-primary)] tracking-tight"
+                  >
                     BluCare<span className="text-[var(--clinical-teal)] font-semibold">+</span>
-                  </h1>
+                  </motion.h1>
                   <BlurText
-                    text="Clinical AI Triage & Guidance"
-                    delay={40}
+                    text="Doctor-Guided Health Check & Advice"
+                    delay={65}
+                    stepDuration={0.55}
                     animateBy="words"
                     direction="bottom"
                     className="text-xs font-mono text-[var(--clinical-teal)] tracking-wider uppercase justify-center"
                   />
-                  <p className="text-xs text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed">
-                    Describe your symptoms, ask health questions, or upload lab reports for evidence-grounded differential assessment.
-                  </p>
+                  <motion.p
+                    initial={{ filter: 'blur(10px)', opacity: 0, y: 18 }}
+                    animate={{ filter: 'blur(0px)', opacity: 1, y: 0 }}
+                    transition={{ duration: 0.85, delay: 0.34, ease: [0.22, 1, 0.36, 1] }}
+                    className="text-xs text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed px-2"
+                  >
+                    Share how you are feeling, ask health questions, or upload your lab reports for clear, reliable medical guidance.
+                  </motion.p>
                 </div>
 
                 {/* Suggested Prompt Pills */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full text-left">
                   {suggestedPrompts.map((promptText, idx) => (
-                    <SpotlightCard
+                    <motion.div
                       key={idx}
-                      spotlightColor="rgba(45, 212, 191, 0.14)"
-                      className="!p-0 !rounded-lg !bg-[var(--bg-surface)] !border-[var(--border-subtle)] hover:!border-[var(--clinical-teal)]/40 transition-colors"
+                      initial={{ filter: 'blur(10px)', opacity: 0, y: 18 }}
+                      animate={{ filter: 'blur(0px)', opacity: 1, y: 0 }}
+                      transition={{
+                        duration: 0.85,
+                        delay: 0.44 + idx * 0.09,
+                        ease: [0.22, 1, 0.36, 1],
+                      }}
                     >
-                      <button
-                        onClick={() => handleSendMessage(promptText)}
-                        className="w-full p-3 text-xs text-[var(--text-primary)] text-left flex items-center justify-between group cursor-pointer"
+                      <SpotlightCard
+                        spotlightColor="rgba(45, 212, 191, 0.14)"
+                        className="!p-0 !rounded-lg !bg-[var(--bg-surface)] !border-[var(--border-subtle)] hover:!border-[var(--clinical-teal)]/40 transition-colors h-full"
                       >
-                        <span className="line-clamp-2 leading-relaxed">{promptText}</span>
-                        <Sparkles size={12} className="text-[var(--text-muted)] group-hover:text-[var(--clinical-teal)] transition-colors shrink-0 ml-2" />
-                      </button>
-                    </SpotlightCard>
+                        <button
+                          onClick={() => handleSendMessage(promptText)}
+                          className="w-full h-full p-3 text-xs text-[var(--text-primary)] text-left flex items-center justify-between group cursor-pointer"
+                        >
+                          <span className="line-clamp-2 leading-relaxed">{promptText}</span>
+                          <Sparkles size={12} className="text-[var(--text-muted)] group-hover:text-[var(--clinical-teal)] transition-colors shrink-0 ml-2" />
+                        </button>
+                      </SpotlightCard>
+                    </motion.div>
                   ))}
                 </div>
               </div>
             )}
 
             {/* STRUCTURED MESSAGES FEED */}
-            {messages.map((msg) => (
-              <ChatMessage
-                key={msg.id}
-                message={msg}
-                onExecuteAction={handleExecuteAction}
-                onOpenCitation={(src) => {
-                  setSelectedCitation(src);
-                  setShowCitationDrawer(true);
-                }}
-                isLoadingAction={isLoading}
-                activeActionId={activeActionId}
-                onCopyText={handleCopyText}
-                copiedMsgId={copiedMsgId}
-              />
-            ))}
+            <div key={`feed-${currentSession?.id || sessionId || 'new'}`} className="space-y-4">
+              {messages.map((msg, idx) => (
+                <ChatMessage
+                  key={msg.id}
+                  index={idx}
+                  message={msg}
+                  onExecuteAction={handleExecuteAction}
+                  onOpenCitation={(src) => {
+                    setSelectedCitation(src);
+                    setShowCitationDrawer(true);
+                  }}
+                  isLoadingAction={isLoading}
+                  activeActionId={activeActionId}
+                  onCopyText={handleCopyText}
+                  copiedMsgId={copiedMsgId}
+                />
+              ))}
+            </div>
+
+            {/* REAL-TIME WORD-BY-WORD STREAMING MESSAGE */}
+            {streamingText !== null && (
+              <StreamingMessage text={streamingText} isStreaming={true} />
+            )}
 
             {/* ANIMATED CLINICAL THINKING STATE / SKELETON */}
             {isLoading && (
-              <div className="pt-2 animate-fade-in">
+              <motion.div
+                initial={{ filter: 'blur(8px)', opacity: 0, y: 16 }}
+                animate={{ filter: 'blur(0px)', opacity: 1, y: 0 }}
+                transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+                className="pt-2"
+              >
                 {thinkingStep?.toLowerCase().includes('assessment') ? (
                   <AssessmentSkeleton currentStep={thinkingStep} />
                 ) : (
                   <TypingIndicator step={thinkingStep} onStop={handleStopGeneration} />
                 )}
-              </div>
+              </motion.div>
             )}
           </div>
 
@@ -693,7 +785,7 @@ const MultiRagChatPage = () => {
           {showScrollBottom && (
             <button
               onClick={scrollToBottom}
-              className="absolute bottom-28 right-8 z-30 p-2 rounded-[6px] bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-[var(--clinical-teal)] shadow-md hover:bg-[var(--bg-surface)] transition-all cursor-pointer"
+              className="absolute bottom-20 right-3 sm:bottom-24 sm:right-8 z-30 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-[var(--clinical-teal)] shadow-md hover:bg-[var(--bg-surface)] transition-all cursor-pointer"
               title="Scroll to latest message"
             >
               <ArrowDown size={15} />
@@ -703,7 +795,13 @@ const MultiRagChatPage = () => {
           {/* ---------------------------------------------------- */}
           {/* COMPOSER INPUT BAR WITH FILE CHIPS & VOICE INDICATOR */}
           {/* ---------------------------------------------------- */}
-          <div className="pt-3 shrink-0 relative z-20">
+          <motion.div
+            key={`composer-${currentSession?.id || sessionId || 'new'}`}
+            initial={{ filter: 'blur(8px)', opacity: 0, y: 16 }}
+            animate={{ filter: 'blur(0px)', opacity: 1, y: 0 }}
+            transition={{ duration: 0.68, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            className="pt-3 shrink-0 relative z-20"
+          >
             {/* Hidden File Picker Input */}
             <input
               type="file"
@@ -772,7 +870,7 @@ const MultiRagChatPage = () => {
 
             {/* Active Voice Recording Status Bar */}
             {isRecording && (
-              <div className="flex items-center justify-between px-4 py-2 mb-2 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300 animate-fade-in">
+              <div className="flex items-center justify-between px-4 py-2 mb-2 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-800 animate-fade-in">
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping" />
                   <span className="font-semibold">Voice Listener Active</span>
@@ -800,22 +898,22 @@ const MultiRagChatPage = () => {
               </div>
             )}
 
-            {/* Composer Input Box Form */}
+            {/* Composer Input Box Form (Gemini / ChatGPT Pill Style) */}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 handleSendMessage();
               }}
-              className="relative flex items-end gap-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] focus-within:border-[var(--clinical-teal)] rounded-xl p-2.5 shadow-sm transition-all"
+              className="chat-composer-pill relative flex items-end gap-1.5 sm:gap-2 bg-[var(--bg-surface)] border border-[var(--border-strong)] focus-within:border-[var(--clinical-teal)] rounded-[24px] p-2 sm:p-2.5 transition-all duration-200"
             >
               {/* Paperclip File Upload Trigger */}
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="p-2 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--clinical-teal)]"
+                className="min-w-[42px] min-h-[42px] sm:min-w-[38px] sm:min-h-[38px] flex items-center justify-center rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--clinical-teal)]"
                 title="Attach Medical Report / Photo (PDF, Images)"
               >
-                <Paperclip size={16} />
+                <Paperclip size={17} />
               </button>
 
               {/* Textarea Input */}
@@ -823,48 +921,57 @@ const MultiRagChatPage = () => {
                 ref={textareaRef}
                 rows={1}
                 value={inputQuery}
+                spellCheck={false}
+                autoComplete="off"
+                autoCorrect="off"
                 onChange={handleInputChange}
+                onFocus={() => setTimeout(scrollToBottom, 150)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
                     handleSendMessage();
                   }
                 }}
-                placeholder="Describe symptoms or ask clinical questions... (Enter to send, Shift+Enter for newline)"
-                className="flex-1 bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none resize-none py-1.5 max-h-40 overflow-y-auto leading-relaxed"
+                placeholder="Type your symptoms or health question..."
+                className="chat-composer-input flex-1 bg-transparent text-base sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] border-0 outline-none focus:outline-none focus-visible:outline-none ring-0 focus:ring-0 resize-none py-2.5 sm:py-2 max-h-32 sm:max-h-40 overflow-y-auto leading-snug"
               />
 
               {/* Microphone Voice Button */}
               <button
                 type="button"
                 onClick={toggleVoiceRecording}
-                className={`p-2 rounded-md transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--clinical-cyan)] ${
+                className={`min-w-[42px] min-h-[42px] sm:min-w-[38px] sm:min-h-[38px] flex items-center justify-center rounded-full transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--clinical-teal)] ${
                   isRecording
-                    ? 'bg-rose-500/20 text-rose-400 border border-rose-500/40 animate-pulse'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
+                    ? 'bg-rose-500/15 text-rose-500 border border-rose-500/30 animate-pulse'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
                 }`}
                 title={isRecording ? 'Stop Voice Recording' : 'Start Voice Dictation'}
               >
-                {isRecording ? <MicOff size={16} /> : <Mic size={16} />}
+                {isRecording ? <MicOff size={17} /> : <Mic size={17} />}
               </button>
 
               {/* Send Button */}
               <button
                 type="submit"
                 disabled={isLoading || (!inputQuery.trim() && attachedFiles.length === 0)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#0E7C86] text-white font-medium text-xs hover:bg-[#0A5C64] active:scale-[0.98] transition-all disabled:opacity-35 disabled:cursor-not-allowed shrink-0 cursor-pointer shadow-xs"
+                className="inline-flex items-center justify-center gap-1.5 min-w-[42px] min-h-[42px] sm:min-w-0 sm:min-h-[38px] px-3 sm:px-4 py-2 rounded-full tactile-btn font-medium text-xs disabled:opacity-35 disabled:cursor-not-allowed shrink-0 cursor-pointer"
               >
-                <span>Send</span>
-                <Send size={13} />
+                <span className="hidden sm:inline">Send</span>
+                <Send size={15} />
               </button>
             </form>
-          </div>
+          </motion.div>
         </div>
 
-        {/* Slide-Out Clinical Citation Reference Drawer */}
+        {/* Slide-Out Clinical Citation Reference Drawer (Bottom sheet on mobile) */}
         {showCitationDrawer && (
-          <div className="lg:col-span-4 h-full overflow-y-auto t-panel-reveal">
-            <div className="space-y-4 p-4 rounded-[10px] bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-sm">
+          <div
+            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end lg:static lg:inset-auto lg:bg-transparent lg:backdrop-blur-none lg:block lg:col-span-4 lg:h-full lg:overflow-y-auto t-panel-reveal"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setShowCitationDrawer(false);
+            }}
+          >
+            <div className="w-full max-h-[80dvh] lg:max-h-none overflow-y-auto space-y-4 p-4 pb-8 lg:pb-4 rounded-t-2xl lg:rounded-[10px] bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-lg lg:shadow-sm">
               <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
                 <h3 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
                   <FileSearch size={16} className="text-[var(--clinical-teal)] shrink-0" /> Clinical Citations

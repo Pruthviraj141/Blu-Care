@@ -1,31 +1,29 @@
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
-import { Sparkles } from 'lucide-react';
+import { Stethoscope } from 'lucide-react';
 
 const StreamingMessage = ({ text = '', isStreaming = true }) => {
   return (
-    <div className="flex items-start gap-3 w-full animate-fade-in justify-start">
-      <div className="w-7 h-7 rounded-md bg-[var(--clinical-teal)]/10 border border-[var(--clinical-teal)]/30 text-[var(--clinical-teal)] flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
-        <Sparkles size={14} className="animate-spin" />
+    <div className="flex items-start gap-2.5 sm:gap-3 w-full justify-start">
+      <div className="w-7 h-7 rounded-full bg-[var(--clinical-teal)]/12 border border-[var(--clinical-teal)]/25 text-[var(--clinical-teal)] flex items-center justify-center shrink-0 mt-0.5">
+        <Stethoscope size={14} />
       </div>
 
-      <div className="space-y-1.5 max-w-[92%] sm:max-w-[85%] md:max-w-[78%]">
-        <div className="flex items-center gap-2 text-[11px] text-[var(--text-muted)] font-mono">
-          <span className="font-sans font-medium text-[var(--text-secondary)]">
-            BluCare Assistant
+      <div className="space-y-1.5 min-w-0 max-w-[88%] sm:max-w-[85%] md:max-w-[78%]">
+        <div className="flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
+          <span className="font-medium text-[var(--text-secondary)]">
+            BluCare Doctor
           </span>
-          <span>·</span>
-          <span>Streaming</span>
         </div>
 
-        <div className="rounded-[10px] p-3.5 sm:p-4 text-xs sm:text-sm leading-relaxed bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-tl-none shadow-sm">
-          <div className="prose prose-invert max-w-none text-xs sm:text-sm leading-relaxed text-[var(--text-primary)] inline">
+        <div className="rounded-[16px] rounded-tl-none p-3.5 sm:p-4 text-sm leading-relaxed bg-[var(--bot-bubble-bg)] border border-[var(--border-subtle)] text-[var(--text-primary)]">
+          <div className="prose max-w-none text-sm leading-relaxed text-[var(--text-primary)] inline break-words">
             <ReactMarkdown>{text}</ReactMarkdown>
           </div>
           {isStreaming && (
             <span
               aria-hidden="true"
-              className="inline-block w-1.5 h-4 ml-1 align-middle bg-[var(--clinical-teal)] animate-pulse"
+              className="inline-block w-1.5 h-4 ml-1 align-middle rounded-full bg-[var(--clinical-teal)] animate-pulse"
             />
           )}
         </div>

@@ -1,7 +1,7 @@
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
 import { motion } from 'motion/react';
-import { User, Sparkles, Copy, Check, FileSearch } from 'lucide-react';
+import { User, Stethoscope, Copy, Check, FileSearch } from 'lucide-react';
 import AssessmentCard from './AssessmentCard';
 import FacilityCardContainer from './FacilityCard';
 
@@ -13,6 +13,7 @@ const ChatMessage = ({
   onCopyText,
   isLoadingAction = false,
   activeActionId = null,
+  index = 0,
 }) => {
   if (!message) return null;
 
@@ -31,22 +32,26 @@ const ChatMessage = ({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 10, scale: 0.985 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-      className={`flex items-start gap-3 w-full ${
+      initial={{ filter: 'blur(8px)', opacity: 0, y: 16 }}
+      animate={{ filter: 'blur(0px)', opacity: 1, y: 0 }}
+      transition={{
+        duration: 0.82,
+        delay: Math.min(index * 0.055, 0.35),
+        ease: [0.22, 1, 0.36, 1],
+      }}
+      className={`flex items-start gap-2.5 sm:gap-3 w-full ${
         isUser ? 'justify-end' : 'justify-start'
       }`}
     >
       {/* Bot Icon */}
       {!isUser && (
-        <div className="w-7 h-7 rounded-md bg-[var(--clinical-teal)]/10 border border-[var(--clinical-teal)]/30 text-[var(--clinical-teal)] flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
-          <Sparkles size={14} />
+        <div className="w-7 h-7 rounded-full bg-[var(--clinical-teal)]/12 border border-[var(--clinical-teal)]/25 text-[var(--clinical-teal)] flex items-center justify-center shrink-0 mt-0.5">
+          <Stethoscope size={14} />
         </div>
       )}
 
       {/* Content Container */}
-      <div className="space-y-1.5 max-w-[92%] sm:max-w-[85%] md:max-w-[78%]">
+      <div className="space-y-1.5 min-w-0 max-w-[88%] sm:max-w-[85%] md:max-w-[78%]">
         {/* Header Metadata */}
         <div
           className={`flex items-center gap-2 text-[11px] text-[var(--text-muted)] font-mono ${
@@ -54,7 +59,7 @@ const ChatMessage = ({
           }`}
         >
           <span className="font-sans font-medium text-[var(--text-secondary)]">
-            {isUser ? 'You' : 'BluCare Assistant'}
+            {isUser ? 'You' : 'BluCare Doctor'}
           </span>
           <span>·</span>
           <span>{message.timestamp}</span>
@@ -83,25 +88,25 @@ const ChatMessage = ({
         ) : (
           /* Branch 3: Standard Conversational Bubble */
           <div
-            className={`rounded-[12px] p-3.5 sm:p-4 text-xs sm:text-sm leading-relaxed t-card-lift ${
+            className={`rounded-[16px] p-3.5 sm:p-4 text-xs sm:text-sm leading-relaxed t-card-lift ${
               isUser
-                ? 'bg-[#0E7C86] text-white border border-[#0E7C86] rounded-tr-none shadow-xs'
-                : 'bg-[#E6F4F1] text-[#14313A] border border-[#D8E6E8] rounded-tl-none'
+                ? 'bg-[var(--accent-primary)] text-white border border-[var(--accent-primary)] rounded-tr-none shadow-xs'
+                : 'bg-[var(--bot-bubble-bg)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-tl-none'
             }`}
           >
-            <div className={`prose max-w-none text-xs sm:text-sm leading-relaxed font-normal ${isUser ? 'text-white prose-invert' : 'text-[#14313A]'}`}>
+            <div className={`prose max-w-none text-sm leading-relaxed font-normal break-words overflow-x-auto ${isUser ? 'text-white prose-invert' : 'text-[var(--text-primary)]'}`}>
               <ReactMarkdown>{message.text}</ReactMarkdown>
             </div>
 
             {/* Bottom Actions for Bot: Copy text & Citation link */}
             {!isUser && (
-              <div className="mt-2.5 pt-2 border-t border-[#D8E6E8] flex items-center justify-between text-[11px] text-[#526D75]">
+              <div className="mt-2.5 pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
                 <div className="flex items-center gap-2">
                   {message.sources && message.sources.length > 0 && (
                     <button
                       type="button"
                       onClick={() => onOpenCitation && onOpenCitation(message.sources[0])}
-                      className="inline-flex items-center gap-1 text-[#0E7C86] font-medium hover:underline cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[var(--clinical-teal)] font-medium hover:underline cursor-pointer"
                     >
                       <FileSearch size={11} />
                       <span>{message.sources.length} Verified Sources</span>
@@ -112,7 +117,7 @@ const ChatMessage = ({
                 <button
                   type="button"
                   onClick={() => onCopyText && onCopyText(message.text, message.id)}
-                  className="p-1 rounded hover:bg-[#FFFFFF]/70 text-[#526D75] hover:text-[#14313A] transition-colors cursor-pointer"
+                  className="p-1 rounded hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
                   title="Copy message"
                 >
                   {copiedMsgId === message.id ? (
