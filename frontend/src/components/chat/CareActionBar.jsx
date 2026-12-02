@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'motion/react';
 import { Leaf, Building2, Loader2 } from 'lucide-react';
 
 const CareActionBar = ({
@@ -17,9 +18,9 @@ const CareActionBar = ({
   };
 
   return (
-    <div className="pt-3 border-t border-[#D8E6E8] space-y-2">
-      <div className="text-[11px] font-semibold text-[#526D75] uppercase tracking-wider">
-        Next Recommended Care Steps
+    <div className="pt-3 border-t border-[var(--border-subtle)] space-y-2.5">
+      <div className="text-[11px] font-semibold text-[var(--text-secondary)] uppercase tracking-wider">
+        Next Care Options
       </div>
 
       <div className="flex flex-wrap items-center gap-2.5">
@@ -28,26 +29,27 @@ const CareActionBar = ({
           const isCurrentLoading = isLoading && activeActionId === act.id;
 
           return (
-            <button
+            <motion.button
               key={act.id}
               type="button"
               disabled={isLoading}
+              whileTap={{ scale: 0.97 }}
               onClick={() => handleClick(act.id, act.condition_id)}
-              className={`inline-flex items-center gap-2 h-9 px-3.5 rounded-[8px] text-xs font-medium cursor-pointer transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed ${
+              className={`inline-flex items-center gap-2 min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-medium cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                 isAyu
-                  ? 'bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-subtle)]'
-                  : 'bg-[#0E7C86] hover:bg-[#0A5C64] text-white border border-[#0E7C86] shadow-xs'
+                  ? 'bg-[var(--bg-elevated)] hover:bg-[var(--bg-subtle)] text-[var(--text-primary)] border border-[var(--border-subtle)]'
+                  : 'tactile-btn border-transparent'
               }`}
             >
               {isCurrentLoading ? (
                 <Loader2 size={14} className="animate-spin shrink-0" />
               ) : isAyu ? (
-                <Leaf size={14} className="shrink-0 text-[#0E7C86]" />
+                <Leaf size={14} className="shrink-0 text-[var(--clinical-teal)]" />
               ) : (
                 <Building2 size={14} className="shrink-0 text-white" />
               )}
               <span>{act.label}</span>
-            </button>
+            </motion.button>
           );
         })}
       </div>

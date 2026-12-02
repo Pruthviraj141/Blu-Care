@@ -2,6 +2,7 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { ClerkProvider } from '@clerk/clerk-react';
+import { MotionConfig } from 'motion/react';
 import gsap from 'gsap';
 import { ScrollTrigger, SplitText } from 'gsap/all';
 
@@ -38,7 +39,8 @@ if (!PUBLISHABLE_KEY) {
 const App = () => {
   return (
     <ErrorBoundary>
-      <ClerkProvider publishableKey={PUBLISHABLE_KEY} afterSignOutUrl="/">
+      <MotionConfig reducedMotion="user">
+        <ClerkProvider publishableKey={PUBLISHABLE_KEY} afterSignOutUrl="/">
         <ToastProvider>
         <BrowserRouter>
           <Routes>
@@ -74,6 +76,7 @@ const App = () => {
         </BrowserRouter>
       </ToastProvider>
     </ClerkProvider>
+      </MotionConfig>
   </ErrorBoundary>
   );
 };
