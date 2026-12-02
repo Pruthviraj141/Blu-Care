@@ -1,8 +1,8 @@
-// src/components/Contact.jsx - Clean iOS-Smooth Animated Footer
+// src/components/Contact.jsx - Clean, Airy iOS-Style Footer
 import { motion } from 'motion/react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@clerk/clerk-react';
-import { PhoneCall, Mail, Phone } from 'lucide-react';
+import { PhoneCall } from 'lucide-react';
 import BlurText from './reactbits/BlurText';
 import BluCareLogo from './common/BluCareLogo';
 
@@ -54,7 +54,7 @@ const Contact = () => {
 					whileInView={{ opacity: 1, y: 0 }}
 					viewport={{ once: false, amount: 0.2 }}
 					transition={{ duration: 0.55, delay: 0.08, ease: IOS_EASE }}
-					className="flex flex-wrap items-center justify-center gap-3 mb-12 md:mb-16"
+					className="flex flex-wrap items-center justify-center gap-3 mb-14 md:mb-20"
 				>
 					<motion.div whileTap={{ scale: 0.96 }}>
 						<Link
@@ -91,40 +91,31 @@ const Contact = () => {
 					</motion.a>
 				</motion.div>
 
-				{/* Simple, iOS-Style Animated Footer Card */}
+				{/* Minimal Apple/Linear-Style Footer Divider */}
 				<motion.div
-					initial={{ opacity: 0, y: 16 }}
+					initial={{ opacity: 0, y: 12 }}
 					whileInView={{ opacity: 1, y: 0 }}
-					viewport={{ once: false, amount: 0.15 }}
-					transition={{ duration: 0.55, delay: 0.12, ease: IOS_EASE }}
-					className="rounded-3xl bg-bg-card border border-light p-5 sm:p-6 shadow-base flex flex-col md:flex-row items-center justify-between gap-5 text-xs"
+					viewport={{ once: false, amount: 0.2 }}
+					transition={{ duration: 0.55, delay: 0.1, ease: IOS_EASE }}
+					className="border-t border-light pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-subdued"
 				>
-					<div className="flex items-center gap-2.5 text-primary font-semibold">
-						<BluCareLogo size={26} />
-						<span className="text-sm tracking-tight">BluCare+</span>
+					<div className="flex items-center gap-2 text-primary font-semibold">
+						<BluCareLogo size={22} />
+						<span className="tracking-tight">BluCare+</span>
 						<span className="text-subdued font-normal">· Built for India</span>
 					</div>
 
-					<div className="flex flex-wrap items-center justify-center gap-3">
-						<motion.a
-							whileTap={{ scale: 0.97 }}
-							href="mailto:support@ragblucare.ai"
-							className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-bg-surface border border-light text-secondary hover:text-primary hover:border-sage/35 transition-colors no-underline"
-						>
-							<Mail size={13} className="text-sage" />
-							<span>support@ragblucare.ai</span>
-						</motion.a>
-						<motion.a
-							whileTap={{ scale: 0.97 }}
-							href="tel:+919403871129"
-							className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-bg-surface border border-light text-secondary hover:text-primary hover:border-sage/35 transition-colors no-underline"
-						>
-							<Phone size={13} className="text-sage" />
-							<span>+91 94038 71129</span>
-						</motion.a>
+					<div className="flex flex-wrap items-center justify-center gap-4 text-secondary">
+						<a href="mailto:support@ragblucare.ai" className="hover:text-primary transition-colors no-underline">
+							support@ragblucare.ai
+						</a>
+						<span aria-hidden="true" className="text-light">·</span>
+						<a href="tel:+919403871129" className="hover:text-primary transition-colors no-underline">
+							+91 94038 71129
+						</a>
 					</div>
 
-					<p className="text-subdued text-[11px]">© {new Date().getFullYear()} BluCare+</p>
+					<p className="text-subdued">© {new Date().getFullYear()} BluCare+</p>
 				</motion.div>
 			</div>
 		</footer>

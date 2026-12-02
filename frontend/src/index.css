@@ -354,10 +354,10 @@ body {
 }
 
 @utility text-gradient {
-    /* Dynamic theme-aware two-tone whitish-to-bluish living gradient (GPU-friendly, no filter lag) */
-    background: linear-gradient(120deg, var(--text-primary) 0%, #38BDF8 45%, var(--accent-sage) 75%, var(--text-primary) 100%);
+    /* Luminous two-tone whitish-to-sky-teal living gradient (GPU-friendly) */
+    background: linear-gradient(120deg, var(--text-primary) 0%, #7DD3FC 35%, #2DD4BF 65%, var(--text-primary) 100%);
     background-size: 220% auto;
-    animation: textShimmer 7s ease-in-out infinite;
+    animation: textShimmer 6s ease-in-out infinite;
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent !important;

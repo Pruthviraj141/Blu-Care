@@ -4,42 +4,41 @@ import { workflowSteps, coreIntelligence } from '../../constants/index.js';
 
 const IOS_EASE = [0.16, 1, 0.3, 1];
 
-const EnergyStepConnector = ({ flip = false, delay = 0 }) => {
-	const d = flip ? 'M 44 2 C 44 15, 12 11, 12 24' : 'M 12 2 C 12 15, 44 11, 44 24';
+const EnergyStepConnector = ({ delay = 0 }) => {
+	const d = 'M 20 2 L 20 28';
 	return (
-		<div className={`flex ${flip ? 'justify-start pl-6' : 'justify-end pr-6'} py-1`} aria-hidden="true">
-			<svg width="56" height="28" viewBox="0 0 56 28" fill="none" className="overflow-visible">
-				{/* Subtle base guide */}
-				<path d={d} stroke="var(--border-light)" strokeWidth="1.75" strokeLinecap="round" />
+		<div className="flex justify-center py-1" aria-hidden="true">
+			<svg width="40" height="32" viewBox="0 0 40 32" fill="none" className="overflow-visible">
+				{/* Thick subtle base guide */}
+				<path d={d} stroke="var(--border-light)" strokeWidth="3.5" strokeLinecap="round" />
 
-				{/* Smooth liquid energy pulse gliding down the curve */}
+				{/* Smooth thick liquid energy pulse gliding straight down */}
 				<motion.path
 					d={d}
 					stroke="var(--accent-sage)"
-					strokeWidth="2.5"
+					strokeWidth="4"
 					strokeLinecap="round"
-					initial={{ pathLength: 0.3, pathOffset: 0, opacity: 0 }}
+					initial={{ pathLength: 0.45, pathOffset: 0, opacity: 0 }}
 					animate={{
-						pathOffset: [0, 0.72],
+						pathOffset: [0, 0.58],
 						opacity: [0, 1, 1, 0],
 					}}
 					transition={{
-						duration: 1.6,
+						duration: 1.4,
 						repeat: Infinity,
-						repeatDelay: 0.35,
+						repeatDelay: 0.25,
 						delay,
 						ease: 'easeInOut',
 					}}
 				/>
 
-				{/* Crisp Arrowhead */}
+				{/* Bold, crisp Arrowhead */}
 				<path
-					d={flip ? 'M 7.5 19.5 L 12 24.5 L 16.5 19.5' : 'M 39.5 19.5 L 44 24.5 L 48.5 19.5'}
+					d="M 12.5 21.5 L 20 29 L 27.5 21.5"
 					stroke="var(--accent-sage)"
-					strokeWidth="2"
+					strokeWidth="3.2"
 					strokeLinecap="round"
 					strokeLinejoin="round"
-					opacity="0.85"
 				/>
 			</svg>
 		</div>
@@ -123,7 +122,7 @@ const Cocktails = () => {
 										</motion.div>
 
 										{idx < workflowSteps.length - 1 && (
-											<EnergyStepConnector flip={fromLeft} delay={idx * 0.25} />
+											<EnergyStepConnector delay={idx * 0.25} />
 										)}
 									</div>
 								);

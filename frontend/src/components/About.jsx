@@ -1,8 +1,7 @@
 // src/components/About.jsx
 import { useRef, useState, useEffect } from 'react';
-import { motion } from 'motion/react';
+import { motion, useScroll, useTransform } from 'motion/react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import BlurText from './reactbits/BlurText';
 
 const GALLERY_IMAGES = [
   { src: '/images/abt1.webp', alt: 'Clinical assessment & patient care', label: 'Symptom Check' },
@@ -13,8 +12,16 @@ const GALLERY_IMAGES = [
 ];
 
 const About = () => {
+  const sectionRef = useRef(null);
   const carouselRef = useRef(null);
   const [activeSlide, setActiveSlide] = useState(0);
+
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start end', 'end start'],
+  });
+  const leftParallax = useTransform(scrollYProgress, [0, 1], [-18, 18]);
+  const rightParallax = useTransform(scrollYProgress, [0, 1], [18, -18]);
 
   // Gentle auto-advance on mobile carousel unless user interacts
   useEffect(() => {
@@ -49,7 +56,7 @@ const About = () => {
   };
 
   return (
-    <section id="about" className="py-16 md:py-24 overflow-hidden bg-bg-base">
+    <section ref={sectionRef} id="about" className="py-16 md:py-24 overflow-hidden bg-bg-base">
       <div className="mb-10 md:mb-14 px-5">
         <div className="container mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
           <div className="lg:col-span-8 space-y-4">
@@ -155,10 +162,11 @@ const About = () => {
         </div>
       </div>
 
-      {/* Desktop Bento Grid with Smooth Blur + Directional Slide-In */}
+      {/* Desktop Bento Grid with Apple-Style Scroll-Linked Parallax */}
       <div className="hidden md:grid container mx-auto px-5 grid-cols-12 gap-5">
         <motion.div
-          initial={{ opacity: 0, x: -36, scale: 0.97 }}
+          style={{ y: leftParallax }}
+          initial={{ opacity: 0, x: -32, scale: 0.97 }}
           whileInView={{ opacity: 1, x: 0, scale: 1 }}
           viewport={{ once: false, amount: 0.15 }}
           transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
@@ -172,7 +180,7 @@ const About = () => {
         </motion.div>
 
         <motion.div
-          initial={{ opacity: 0, y: 28, scale: 0.97 }}
+          initial={{ opacity: 0, y: 24, scale: 0.97 }}
           whileInView={{ opacity: 1, y: 0, scale: 1 }}
           viewport={{ once: false, amount: 0.15 }}
           transition={{ duration: 0.55, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
@@ -186,7 +194,8 @@ const About = () => {
         </motion.div>
 
         <motion.div
-          initial={{ opacity: 0, x: 36, scale: 0.97 }}
+          style={{ y: rightParallax }}
+          initial={{ opacity: 0, x: 32, scale: 0.97 }}
           whileInView={{ opacity: 1, x: 0, scale: 1 }}
           viewport={{ once: false, amount: 0.15 }}
           transition={{ duration: 0.55, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
@@ -200,7 +209,8 @@ const About = () => {
         </motion.div>
 
         <motion.div
-          initial={{ opacity: 0, x: -36, scale: 0.97 }}
+          style={{ y: leftParallax }}
+          initial={{ opacity: 0, x: -32, scale: 0.97 }}
           whileInView={{ opacity: 1, x: 0, scale: 1 }}
           viewport={{ once: false, amount: 0.15 }}
           transition={{ duration: 0.55, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
@@ -214,7 +224,8 @@ const About = () => {
         </motion.div>
 
         <motion.div
-          initial={{ opacity: 0, x: 36, scale: 0.97 }}
+          style={{ y: rightParallax }}
+          initial={{ opacity: 0, x: 32, scale: 0.97 }}
           whileInView={{ opacity: 1, x: 0, scale: 1 }}
           viewport={{ once: false, amount: 0.15 }}
           transition={{ duration: 0.55, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
