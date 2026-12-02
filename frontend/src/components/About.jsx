@@ -54,20 +54,20 @@ const About = () => {
         <div className="container mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
           <div className="lg:col-span-8 space-y-4">
             <motion.span
-              initial={{ filter: 'blur(8px)', opacity: 0, y: 12 }}
-              whileInView={{ filter: 'blur(0px)', opacity: 1, y: 0 }}
+              initial={{ opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: false, amount: 0.2 }}
-              transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
               className="inline-block bg-sage/10 border border-sage/25 text-sage px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider"
             >
               Careful Diagnosis
             </motion.span>
 
             <motion.h2
-              initial={{ filter: 'blur(10px)', opacity: 0, y: 20 }}
-              whileInView={{ filter: 'blur(0px)', opacity: 1, y: 0 }}
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: false, amount: 0.2 }}
-              transition={{ duration: 0.85, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.55, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
               className="text-3xl sm:text-5xl md:text-6xl font-sans font-light leading-tight text-primary"
             >
               Every symptom matters <span className="text-subdued">—</span> from{' '}
@@ -77,10 +77,10 @@ const About = () => {
           </div>
 
           <motion.div
-            initial={{ filter: 'blur(10px)', opacity: 0, y: 20 }}
-            whileInView={{ filter: 'blur(0px)', opacity: 1, y: 0 }}
+            initial={{ opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: false, amount: 0.2 }}
-            transition={{ duration: 0.85, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.55, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
             className="lg:col-span-4 flex flex-col justify-end space-y-5"
           >
             <p className="text-secondary text-sm sm:text-base md:text-lg font-light leading-relaxed">
@@ -158,10 +158,10 @@ const About = () => {
       {/* Desktop Bento Grid with Smooth Blur + Directional Slide-In */}
       <div className="hidden md:grid container mx-auto px-5 grid-cols-12 gap-5">
         <motion.div
-          initial={{ filter: 'blur(10px)', opacity: 0, x: -50, scale: 0.96 }}
-          whileInView={{ filter: 'blur(0px)', opacity: 1, x: 0, scale: 1 }}
+          initial={{ opacity: 0, x: -36, scale: 0.97 }}
+          whileInView={{ opacity: 1, x: 0, scale: 1 }}
           viewport={{ once: false, amount: 0.15 }}
-          transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
           className="col-span-3 rounded-3xl overflow-hidden border border-light h-72 relative group shadow-base"
         >
           <img
@@ -172,10 +172,10 @@ const About = () => {
         </motion.div>
 
         <motion.div
-          initial={{ filter: 'blur(10px)', opacity: 0, y: 40, scale: 0.96 }}
-          whileInView={{ filter: 'blur(0px)', opacity: 1, y: 0, scale: 1 }}
+          initial={{ opacity: 0, y: 28, scale: 0.97 }}
+          whileInView={{ opacity: 1, y: 0, scale: 1 }}
           viewport={{ once: false, amount: 0.15 }}
-          transition={{ duration: 0.85, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.55, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
           className="col-span-6 rounded-3xl overflow-hidden border border-light h-72 relative group shadow-base"
         >
           <img
@@ -186,10 +186,10 @@ const About = () => {
         </motion.div>
 
         <motion.div
-          initial={{ filter: 'blur(10px)', opacity: 0, x: 50, scale: 0.96 }}
-          whileInView={{ filter: 'blur(0px)', opacity: 1, x: 0, scale: 1 }}
+          initial={{ opacity: 0, x: 36, scale: 0.97 }}
+          whileInView={{ opacity: 1, x: 0, scale: 1 }}
           viewport={{ once: false, amount: 0.15 }}
-          transition={{ duration: 0.85, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.55, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
           className="col-span-3 rounded-3xl overflow-hidden border border-light h-72 relative group shadow-base"
         >
           <img
@@ -200,10 +200,10 @@ const About = () => {
         </motion.div>
 
         <motion.div
-          initial={{ filter: 'blur(10px)', opacity: 0, x: -50, scale: 0.96 }}
-          whileInView={{ filter: 'blur(0px)', opacity: 1, x: 0, scale: 1 }}
+          initial={{ opacity: 0, x: -36, scale: 0.97 }}
+          whileInView={{ opacity: 1, x: 0, scale: 1 }}
           viewport={{ once: false, amount: 0.15 }}
-          transition={{ duration: 0.85, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.55, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
           className="col-span-8 rounded-3xl overflow-hidden border border-light h-72 relative group shadow-base"
         >
           <img
@@ -214,10 +214,10 @@ const About = () => {
         </motion.div>
 
         <motion.div
-          initial={{ filter: 'blur(10px)', opacity: 0, x: 50, scale: 0.96 }}
-          whileInView={{ filter: 'blur(0px)', opacity: 1, x: 0, scale: 1 }}
+          initial={{ opacity: 0, x: 36, scale: 0.97 }}
+          whileInView={{ opacity: 1, x: 0, scale: 1 }}
           viewport={{ once: false, amount: 0.15 }}
-          transition={{ duration: 0.85, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.55, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
           className="col-span-4 rounded-3xl overflow-hidden border border-light h-72 relative group shadow-base"
         >
           <img
