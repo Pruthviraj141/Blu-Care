@@ -1,9 +1,9 @@
 import logging
-import re
-from typing import Optional, Tuple, List, Dict, Any
-from pydantic import BaseModel, Field
+from typing import Optional, List, Dict, Any
+from pydantic import BaseModel
 
-from app.services.patient_case import PatientCase, FactStatus, SymptomRecord
+from app.core.llm import get_llm
+from app.services.patient_case import PatientCase, FactStatus
 
 logger = logging.getLogger(__name__)
 
@@ -19,25 +19,61 @@ class ClinicalGapResult(BaseModel):
     target_field: Optional[str] = None
 
 
+# Symptom-specific clinical discriminators used to ask dynamic, doctor-like follow-up questions
+SYMPTOM_DISCRIMINATORS: Dict[str, str] = {
+    "fever": "duration (how many days), severity/temperature (mild, high, or thermometer reading), and associated symptoms (chills, body ache, headache, cough, sore throat, rash, vomiting, or loose motions)",
+    "cough": "duration, whether it is dry or has phlegm/mucus, and associated symptoms (fever, sore throat, breathlessness, or chest discomfort)",
+    "headache": "when it started, severity (mild, moderate, or severe) and location, and associated symptoms (nausea, light sensitivity, fever, neck stiffness, or dizziness)",
+    "stomach pain": "duration, exact location in the abdomen, intensity, and associated symptoms (nausea, vomiting, loose motions, acidity, or fever)",
+    "abdominal pain": "duration, exact location in the abdomen, intensity, and associated symptoms (nausea, vomiting, loose motions, acidity, or fever)",
+    "sore throat": "duration, pain while swallowing, and associated symptoms (fever, cough, runny nose, or swollen glands)",
+    "vomiting": "duration and frequency, ability to keep fluids down, and associated symptoms (loose motions, abdominal pain, or fever)",
+    "diarrhea": "duration and frequency, hydration status, and associated symptoms (abdominal cramps, fever, or vomiting)",
+    "weakness": "duration, whether it is generalized tiredness or focal limb weakness, and associated symptoms (fever, dizziness, poor appetite, or breathlessness)",
+    "dizziness": "when it started, whether the room feels like spinning, and associated symptoms (nausea, headache, blurred vision, or fainting feeling)",
+    "rash": "when it appeared, where on the body it is, whether it itches/hurts, and associated symptoms (fever or joint pain)",
+}
+
+
 class QuestionPlanner:
     """
-    Intelligent Clinical Decision-Support Question Planner.
-    Analyzes patient memory and evidence-supported candidate conditions
-    to identify missing distinguishing findings and plan dynamic follow-up questions.
+    Dynamic Clinical Decision-Support Question Planner.
+    Adapts questions to the patient's specific reported symptoms and what is still missing
+    before running RAG disease prediction.
     """
 
     @classmethod
-    def evaluate_intake(cls, case: PatientCase) -> Tuple[bool, Optional[str], Optional[str]]:
-        """
-        Legacy intake completeness evaluation for Phase 1 compatibility.
-        """
-        if not case.primary_symptom or case.primary_symptom.status != FactStatus.PROVIDED:
-            return False, "primary_symptom", "What is the primary symptom you are experiencing?"
-        if not case.duration or case.duration.status != FactStatus.PROVIDED:
-            return False, "duration", "How long have you been experiencing this symptom?"
-        if not case.severity or case.severity.status != FactStatus.PROVIDED:
-            return False, "severity", "On a scale of 1 to 10, how severe would you rate your symptoms?"
-        return True, None, None
+    def _generate_dynamic_question(
+        cls,
+        case: PatientCase,
+        norm_sym: str,
+        missing_parts: List[str],
+    ) -> Optional[str]:
+        """Uses a fast LLM call to craft one natural, tailored doctor question for the missing clinical details."""
+        try:
+            llm = get_llm(temperature=0.2)
+            known_summary = case.to_summary_dict()
+            discriminator_hint = SYMPTOM_DISCRIMINATORS.get(
+                norm_sym,
+                "duration, severity (mild/moderate/severe), and any associated symptoms",
+            )
+            prompt = (
+                "You are an experienced, empathetic Indian doctor speaking to a patient in simple, everyday English.\n"
+                f"Known patient facts so far: {known_summary}\n"
+                f"Primary symptom: {norm_sym}\n"
+                f"Clinical details still needed: {', '.join(missing_parts)}\n"
+                f"Important discriminators for {norm_sym}: {discriminator_hint}\n\n"
+                "Ask ONE short, natural, easy-to-answer follow-up question (max 2 sentences) that gathers the missing details "
+                "so you can accurately narrow down the condition. Do NOT repeat facts the patient already told you. "
+                "Return ONLY the question text."
+            )
+            res = llm.invoke(prompt)
+            text = (res.content or "").strip().strip('"')
+            if text and len(text) > 12:
+                return text
+        except Exception as e:
+            logger.debug("Dynamic LLM question generation skipped (%s); using tailored template.", e)
+        return None
 
     @classmethod
     def evaluate_clinical_gap(
@@ -46,67 +82,40 @@ class QuestionPlanner:
         turn_id: int = 1,
         candidate_conditions: Optional[List[Dict[str, Any]]] = None,
     ) -> ClinicalGapResult:
-        """
-        Evaluates clinical information completeness against medical evidence.
-        Determines what facts are known vs unknown, identifies high-yield distinguishing questions,
-        and provides an internal clinical justification for each question.
-        """
         primary_sym = (
             case.primary_symptom.value.lower()
             if case.primary_symptom and case.primary_symptom.value
             else None
         )
         if not primary_sym and case.symptoms:
-            # Pick first present symptom as primary
             present_syms = [k for k, v in case.symptoms.items() if v.status == "present"]
             if present_syms:
                 primary_sym = present_syms[0]
 
-        # -------------------------------------------------------------
-        # Area 1: Primary Symptom (Chief Complaint)
-        # -------------------------------------------------------------
+        # Area 1: Primary Symptom
         if not primary_sym or case.primary_symptom.status != FactStatus.PROVIDED:
             if not case.is_question_already_asked("primary_symptom", None, "primary_symptom"):
-                q = "What is the main symptom or discomfort you are experiencing?"
                 return ClinicalGapResult(
                     is_complete=False,
                     missing_area="chief_complaint",
-                    next_question=q,
-                    clinical_justification="Patient has not yet reported a chief presenting complaint.",
+                    next_question="What main symptom or discomfort are you experiencing right now, and since when?",
+                    clinical_justification="Primary symptom not yet provided.",
                     category="primary_symptom",
                     target_field="primary_symptom",
                 )
 
         primary_rec = case.get_symptom(primary_sym)
-        norm_sym = primary_rec.normalized_name if primary_rec else primary_sym
+        norm_sym = (primary_rec.normalized_name if primary_rec else primary_sym).lower()
 
-        # -------------------------------------------------------------
-        # Area 2: Symptom Onset & Duration
-        # -------------------------------------------------------------
         has_dur = bool((primary_rec and primary_rec.duration) or (case.duration and case.duration.value))
-        if not has_dur:
-            if not case.is_question_already_asked("symptom_duration", norm_sym, "duration"):
-                # Natural focused phrasing
-                q = f"How long have you had this {norm_sym}, or when did it first start?"
-                return ClinicalGapResult(
-                    is_complete=False,
-                    missing_area="duration",
-                    next_question=q,
-                    clinical_justification=f"Onset and duration of {norm_sym} are unknown; critical for distinguishing acute, subacute, and chronic etiologies.",
-                    category="symptom_duration",
-                    target_symptom=norm_sym,
-                    target_field="duration",
-                )
-
-        # Check known other symptoms
-        known_other_symptoms = [
-            k for k, v in case.symptoms.items() if k != norm_sym and (v.status in ("present", "absent"))
-        ]
         has_sev_or_temp = bool(
             case.measured_temperature
             or (primary_rec and (primary_rec.severity or primary_rec.measured_value))
             or (case.severity and case.severity.value)
         )
+        known_other_symptoms = [
+            k for k, v in case.symptoms.items() if k != norm_sym and (v.status in ("present", "absent"))
+        ]
         has_associated = bool(
             len(known_other_symptoms) > 0
             or case.denied_symptoms
@@ -114,156 +123,61 @@ class QuestionPlanner:
             or case.is_question_already_asked("associated_symptoms", norm_sym, "associated_symptoms")
         )
 
-        # If core clinical context across 4 key areas (chief complaint, duration, severity/measurement, and associated symptoms) is established:
-        if has_dur and has_sev_or_temp and has_associated:
+        # Complete once we have duration + severity/temp + associated symptom context (or after 3 intake turns)
+        if (has_dur and has_sev_or_temp and has_associated) or turn_id >= 4:
             logger.info(
-                f"Intake clinical context satisfied for case (Primary: {primary_sym}, "
-                f"Symptoms: {list(case.symptoms.keys())}, Turns: {case.turn_count})."
+                "Intake complete (Primary: %s, Symptoms: %s, Turns: %s)",
+                primary_sym,
+                list(case.symptoms.keys()),
+                case.turn_count,
             )
             return ClinicalGapResult(
                 is_complete=True,
                 missing_area=None,
                 next_question=None,
-                clinical_justification="Sufficient clinical context gathered across core information areas for differential assessment.",
+                clinical_justification="Sufficient clinical context gathered for RAG differential prediction.",
             )
 
-        # Check if any other present symptom lacks duration
-        for s_key, s_data in case.symptoms.items():
-            if s_key != norm_sym and s_data.status == "present" and not s_data.duration:
-                if not case.is_question_already_asked("symptom_duration", s_key, "duration"):
-                    q = f"How long have you been experiencing this {s_data.name.lower()}?"
-                    return ClinicalGapResult(
-                        is_complete=False,
-                        missing_area="duration",
-                        next_question=q,
-                        clinical_justification=f"Onset and duration of {s_data.name} are unknown; critical for temporal correlation.",
-                        category="symptom_duration",
-                        target_symptom=s_key,
-                        target_field="duration",
-                    )
-
-        # -------------------------------------------------------------
-        # Area 3: Objective Measurement vs Subjective Severity
-        # -------------------------------------------------------------
-        # For Fever: distinguish measured temperature from subjective warmth
-        if norm_sym == "fever" or "fever" in case.symptoms:
-            fever_rec = case.get_symptom("fever")
-            has_measured_temp = bool(case.measured_temperature or (fever_rec and fever_rec.measured_value))
-            temp_already_asked = case.is_question_already_asked("measured_temperature", "fever", "measured_temperature")
-
-            if not has_measured_temp and not temp_already_asked:
-                q = "Have you been able to check your temperature with a thermometer, and if so, what was the reading?"
-                return ClinicalGapResult(
-                    is_complete=False,
-                    missing_area="objective_temperature",
-                    next_question=q,
-                    clinical_justification="Fever reported without objective temperature reading; distinguishing measured temperature from subjective warmth clarifies fever magnitude and triage severity.",
-                    category="measured_temperature",
-                    target_symptom="fever",
-                    target_field="measured_temperature",
-                )
-
-        # For Weakness: distinguish generalized body fatigue from focal neurological weakness
-        if norm_sym == "weakness":
-            weakness_char_asked = case.is_question_already_asked("symptom_character", "weakness", "distribution")
-            if not weakness_char_asked and len(case.symptoms) == 1:
-                q = "Is this weakness affecting your entire body generally, or is it isolated to one side, face, or specific limbs?"
-                return ClinicalGapResult(
-                    is_complete=False,
-                    missing_area="symptom_character",
-                    next_question=q,
-                    clinical_justification="Need to differentiate generalized systemic/metabolic fatigue from focal or unilateral neurological weakness requiring urgent triage.",
-                    category="symptom_character",
-                    target_symptom="weakness",
-                    target_field="distribution",
-                )
-
-        # General severity if neither severity nor temperature is known
+        # Collect all missing dimensions for a dynamic, doctor-like question
+        missing_parts = []
+        if not has_dur:
+            missing_parts.append("how many days / since when it started")
         if not has_sev_or_temp:
-            sev_asked = case.is_question_already_asked("severity", norm_sym, "severity")
-            if not sev_asked:
-                q = f"On a scale of mild, moderate, or severe, how would you describe the intensity of your {norm_sym}?"
-                return ClinicalGapResult(
-                    is_complete=False,
-                    missing_area="severity",
-                    next_question=q,
-                    clinical_justification=f"Severity of {norm_sym} is unknown; subjective intensity helps gauge severity and risk level.",
-                    category="severity",
-                    target_symptom=norm_sym,
-                    target_field="severity",
-                )
+            missing_parts.append("whether it is mild, moderate, or high (or any temperature reading)" if "fever" in norm_sym else "severity (mild, moderate, or severe)")
+        if not has_associated:
+            missing_parts.append("any other accompanying symptoms")
 
-        # -------------------------------------------------------------
-        # Area 4: Systematic Associated Symptoms Exploration
-        # -------------------------------------------------------------
-        associated_explored = case.is_question_already_asked("associated_symptoms", norm_sym, "associated_symptoms")
+        # Try dynamic LLM question first for natural tailored phrasing
+        dynamic_q = cls._generate_dynamic_question(case, norm_sym, missing_parts)
 
-        if not associated_explored and not has_associated:
-            if norm_sym == "fever":
-                q = (
-                    "Are you experiencing any other symptoms along with the fever, such as chills, "
-                    "body aches, headache, cough, sore throat, nausea, vomiting, loose stools, or a rash?"
-                )
-                justification = (
-                    "Evaluating presence or absence of respiratory, GI, and musculoskeletal symptoms "
-                    "distinguishes viral syndromes, respiratory infections, gastrointestinal illnesses, and vector-borne conditions."
-                )
-            elif norm_sym == "headache":
-                q = (
-                    "Are you experiencing any nausea, sensitivity to light, neck stiffness, dizziness, "
-                    "or fever along with the headache?"
-                )
-                justification = (
-                    "Associated symptoms with headache differentiate tension headache, migraine, sinus congestion, "
-                    "and intracranial or infectious red-flag conditions."
-                )
-            elif norm_sym == "weakness":
-                q = (
-                    "Along with the weakness, are you experiencing any fever, dizziness, shortness of breath, "
-                    "poor appetite, or muscle aches?"
-                )
-                justification = "Explores whether weakness is part of an infectious, cardiorespiratory, or metabolic picture."
+        # Determine primary missing category so deterministic parser handles reply accurately
+        if not has_dur:
+            category = "symptom_duration"
+            target_field = "duration"
+            fallback_q = (
+                f"How many days have you had this {norm_sym}, is it mild or high, and do you have any other symptoms along with it?"
+                if len(missing_parts) >= 2
+                else f"How many days have you had this {norm_sym}, or when did it start?"
+            )
+        elif not has_sev_or_temp:
+            category = "measured_temperature" if "fever" in norm_sym else "severity"
+            target_field = "measured_temperature" if "fever" in norm_sym else "severity"
+            if "fever" in norm_sym:
+                fallback_q = "Is your fever mild, moderate, or high (have you checked with a thermometer), and do you have any body ache, chills, cough, or rash?"
             else:
-                q = f"Are you noticing any other symptoms or discomfort accompanying your {norm_sym}?"
-                justification = f"Screening for associated symptoms to construct a clinical differential for {norm_sym}."
+                fallback_q = f"Would you describe your {norm_sym} as mild, moderate, or severe, and have you noticed any other symptoms?"
+        else:
+            category = "associated_symptoms"
+            target_field = "associated_symptoms"
+            hint = SYMPTOM_DISCRIMINATORS.get(norm_sym, "any other discomfort or symptoms")
+            fallback_q = f"Are you experiencing any other symptoms alongside your {norm_sym} ({hint})?"
 
-            return ClinicalGapResult(
-                is_complete=False,
-                missing_area="associated_symptoms",
-                next_question=q,
-                clinical_justification=justification,
-                category="associated_symptoms",
-                target_symptom=norm_sym,
-                target_field="associated_symptoms",
-            )
-
-        # -------------------------------------------------------------
-        # Area 5: Progression, Hydration, and Functional Stability
-        # -------------------------------------------------------------
-        progression_asked = case.is_question_already_asked("progression_hydration", None, "progression")
-        has_progression = bool(case.progression.value)
-        # Ask if progression/hydration unknown and we don't have enough clinical areas yet
-        if not progression_asked and not has_progression and turn_id < 4:
-            q = "Are your symptoms staying about the same, improving, or worsening, and have you been able to drink liquids and stay hydrated?"
-            return ClinicalGapResult(
-                is_complete=False,
-                missing_area="progression_hydration",
-                next_question=q,
-                clinical_justification="Assessing symptom trajectory and hydration adequacy determines clinical stability and home safety.",
-                category="progression_hydration",
-                target_field="progression",
-            )
-
-        # -------------------------------------------------------------
-        # Intake Criteria Met: 3–5 Key Areas Gathered
-        # -------------------------------------------------------------
-        logger.info(
-            f"Intake clinical context satisfied for case (Primary: {primary_sym}, "
-            f"Symptoms: {list(case.symptoms.keys())}, Turns: {case.turn_count})."
-        )
         return ClinicalGapResult(
-            is_complete=True,
-            missing_area=None,
-            next_question=None,
-            clinical_justification="Sufficient clinical context gathered across core information areas for differential assessment.",
+            is_complete=False,
+            missing_area=target_field,
+            next_question=dynamic_q or fallback_q,
+            clinical_justification=f"Gathering missing clinical details ({', '.join(missing_parts)}) for {norm_sym}.",
+            category=category,
+            target_symptom=norm_sym,
+            target_field=target_field,
         )

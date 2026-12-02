@@ -16,6 +16,7 @@ Features:
 
 import os
 import re
+import glob
 import time
 import shutil
 import urllib.parse
@@ -39,9 +40,15 @@ from app.facilities.maps_urls import (
 
 logger = logging.getLogger(__name__)
 
-# Known cached chromedriver locations on system (only used if system PATH has one)
+# Auto-discover cached Chrome / Chromedriver paths for instant startup
 KNOWN_CHROMEDRIVER_PATHS = [
     shutil.which("chromedriver"),
+    *sorted(glob.glob(os.path.expanduser("~/.cache/selenium/chromedriver/linux64/*/chromedriver")), reverse=True),
+]
+KNOWN_CHROME_BINARIES = [
+    shutil.which("google-chrome"),
+    shutil.which("chromium"),
+    *sorted(glob.glob(os.path.expanduser("~/.cache/selenium/chrome/linux64/*/chrome")), reverse=True),
 ]
 
 
@@ -67,6 +74,10 @@ class HospitalScraper:
     def _get_chrome_options(self) -> Options:
         """Returns hardened Chrome options for reliable headless Linux execution."""
         opts = Options()
+        for bin_path in KNOWN_CHROME_BINARIES:
+            if bin_path and os.path.exists(bin_path) and os.access(bin_path, os.X_OK):
+                opts.binary_location = bin_path
+                break
         opts.add_argument("--headless=new")
         opts.add_argument("--no-sandbox")
         opts.add_argument("--disable-dev-shm-usage")

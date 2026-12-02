@@ -354,9 +354,29 @@ def intake_and_plan_node(state: WorkflowState) -> dict:
             "extraction_metrics": {"duration_s": round(time.time() - t0, 4), "is_repeat": True},
         }
 
-    # 6. Deterministic lookup + LLM fallback extraction
+    # 6. Deterministic lookup + combined symptom extraction
     answered = PatientLookupEngine.try_deterministic_answer(message, case, turn_id=turn_id)
     merged = PatientLookupEngine.inspect_and_merge_new_symptoms(message, case, turn_id=turn_id)
+    # Also extract duration/severity/temperature even when user answered an associated-symptoms or combined prompt
+    if case.primary_symptom and case.primary_symptom.value:
+        p_sym = str(case.primary_symptom.value)
+        dur = PatientLookupEngine.extract_duration_string(message)
+        sev = PatientLookupEngine.extract_severity_string(message)
+        temp = PatientLookupEngine.extract_measured_temperature(message)
+        if dur or sev or temp:
+            case.add_or_update_symptom(
+                name=p_sym,
+                duration=dur,
+                severity=sev,
+                measured_value=temp,
+                turn_id=turn_id,
+            )
+            if temp:
+                case.measured_temperature = temp
+            if dur:
+                case.update_single_fact("duration", dur, "provided", turn_id=turn_id)
+            if sev:
+                case.update_single_fact("severity", sev, "provided", turn_id=turn_id)
     if not answered and not merged:
         _merge_extracted_facts(case, message, turn_id)
 

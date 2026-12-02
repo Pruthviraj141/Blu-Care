@@ -35,7 +35,7 @@ class Settings(BaseSettings):
     reranker_model_name: str = "BAAI/bge-reranker-base"
 
     # Retrieval Pipeline Tuning
-    score_threshold: float = 0.55
+    score_threshold: float = 0.38
     fetch_k: int = 20
     mmr_k: int = 10
     mmr_lambda: float = 0.5

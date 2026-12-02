@@ -147,7 +147,8 @@ STRICT FAITHFULNESS & GROUNDING RULES:
 5. EXPLICIT ABSTENTION: If the retrieved clinical evidence is not relevant or does not cover the patient's symptoms, set is_insufficient_evidence=true, leave possible_conditions empty, leave recommended_actions empty, and note in evidence_limitations that the clinical corpus contains no evidence for this presentation.
 
 Schema requirements:
-- Generate up to three evidence-supported possible conditions (do not force three if only 1 or 2 are supported).
+- Generate up to three evidence-supported possible conditions ranked strictly from MOST LIKELY (#1) to least likely based on how closely they match the patient's reported symptoms, duration, severity, and negative findings (do not force three if only 1 or 2 are supported).
+- Write explanations in clear, simple, reassuring English that a patient can immediately understand.
 - For each condition provide:
   - condition_id: clean alphanumeric slug (e.g. 'cond-viral-fever', 'cond-influenza', 'cond-bronchitis')
   - name: clinical condition name

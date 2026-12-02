@@ -42,13 +42,13 @@ const AssessmentCard = ({
       transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
       className="p-4 sm:p-5 space-y-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-sm text-[var(--text-primary)] max-w-2xl"
     >
-      {/* 1. Clinical Consultation Header */}
+      {/* 1. Predicted Disease Hero Header (Clean & Sorted First) */}
       <div className="flex flex-wrap items-start justify-between gap-3 pb-3.5 border-b border-[var(--border-subtle)]">
         <div className="space-y-1.5 min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--clinical-teal)]">
               <Stethoscope size={13} />
-              Health Check Summary
+              Possible Condition
             </span>
             {topCondition?.recommended_care_setting && (
               <span className="text-[11px] px-2 py-0.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
@@ -56,8 +56,8 @@ const AssessmentCard = ({
               </span>
             )}
           </div>
-          <h3 className="text-lg sm:text-xl font-semibold tracking-tight text-[var(--text-primary)]">
-            {topCondition?.name || 'Clinical Assessment'}
+          <h3 className="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+            {topCondition?.name || 'Health Assessment'}
           </h3>
           {topCondition?.explanation && (
             <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
@@ -73,33 +73,32 @@ const AssessmentCard = ({
         )}
       </div>
 
-      {/* 2. Compact Symptoms Strip */}
-      <AssessmentSummary symptomFacts={symptomFacts} caseSummary={case_summary} />
-
-      {/* 3. Simple Next Steps */}
+      {/* 2. Sorted Actionable Next Steps */}
       {recommended_actions.length > 0 && (
         <div className="space-y-2">
           <span className="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
             <CheckCircle2 size={14} className="text-[var(--clinical-teal)]" />
             What to do next
           </span>
-          <ul className="space-y-1.5 pl-1">
+          <ol className="space-y-1.5 pl-0.5">
             {recommended_actions.slice(0, 3).map((act, idx) => (
               <li key={idx} className="text-xs sm:text-sm text-[var(--text-secondary)] flex items-start gap-2.5 leading-relaxed">
-                <span className="w-1.5 h-1.5 rounded-full bg-[var(--clinical-teal)] mt-2 shrink-0" />
+                <span className="w-5 h-5 rounded-full bg-[var(--clinical-teal)]/12 text-[var(--clinical-teal)] font-mono text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5">
+                  {idx + 1}
+                </span>
                 <span>{act.action}</span>
               </li>
             ))}
-          </ul>
+          </ol>
         </div>
       )}
 
-      {/* 4. Urgent Warning Signs (Theme-aware) */}
+      {/* 3. Urgent Warning Signs (Theme-aware) */}
       {warning_signs.length > 0 && (
         <div className="rounded-xl bg-[var(--severity-warning)]/10 border border-[var(--severity-warning)]/25 p-3.5 space-y-1">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--severity-warning)] flex items-center gap-1.5">
             <AlertTriangle size={13} />
-            When to seek urgent care
+            When to visit urgent care
           </span>
           <p className="text-xs text-[var(--text-primary)] leading-relaxed">
             {warning_signs.slice(0, 3).join(' • ')}
@@ -107,7 +106,7 @@ const AssessmentCard = ({
         </div>
       )}
 
-      {/* 5. Other Differential Possibilities (Collapsed by Default for Readability) */}
+      {/* 4. Other Differential Possibilities (Collapsed by Default) */}
       {secondaryConditions.length > 0 && (
         <div className="space-y-2">
           <button
@@ -140,6 +139,9 @@ const AssessmentCard = ({
           </AnimatePresence>
         </div>
       )}
+
+      {/* 5. Compact Symptom Notes (Sorted Below Actionable Guidance) */}
+      <AssessmentSummary symptomFacts={symptomFacts} caseSummary={case_summary} />
 
       {/* 6. Ayurvedic Guidance (if user clicked Explore Ayurvedic Guidance) */}
       {ayurvedicGuidance && (

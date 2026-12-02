@@ -25,7 +25,6 @@ const ChatMessage = ({
         message.text.includes('Verified Healthcare Clinics & Hospitals Near You') ||
         message.text.includes('Top 5 Nearest Healthcare Facilities') ||
         message.text.includes('Verified Facilities (Ranked Nearest First)') ||
-        message.text.includes('Verified OpenStreetMap Facilities') ||
         message.text.includes('Directions](https://www.google.com/maps/dir')
       ))
   );

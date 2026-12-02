@@ -35,7 +35,7 @@ def get_qdrant_client() -> QdrantClient:
                         client = QdrantClient(
                             url=settings.qdrant_url,
                             api_key=settings.qdrant_api_key or None,
-                            timeout=5,
+                            timeout=1,
                         )
                         # Sanity check connection
                         client.get_collections()
