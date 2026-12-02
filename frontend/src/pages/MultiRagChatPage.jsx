@@ -703,35 +703,49 @@ const MultiRagChatPage = () => {
                     initial={{ filter: 'blur(10px)', opacity: 0, y: 18 }}
                     animate={{ filter: 'blur(0px)', opacity: 1, y: 0 }}
                     transition={{ duration: 0.85, delay: 0.34, ease: [0.22, 1, 0.36, 1] }}
-                    className="text-xs text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed px-2"
+                    className="text-xs text-[var(--text-secondary)] max-w-sm mx-auto leading-relaxed px-2"
                   >
-                    Share how you are feeling, ask health questions, or upload your lab reports for clear, reliable medical guidance.
+                    Tell your symptoms or upload a report for clear medical guidance.
                   </motion.p>
                 </div>
 
-                {/* Suggested Prompt Pills */}
+                {/* Suggested Prompt Topic Cards with Tactile Spring & Directional Blur Animation */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full text-left">
                   {suggestedPrompts.map((promptText, idx) => (
                     <motion.div
                       key={idx}
-                      initial={{ filter: 'blur(10px)', opacity: 0, y: 18 }}
-                      animate={{ filter: 'blur(0px)', opacity: 1, y: 0 }}
+                      initial={{
+                        filter: 'blur(8px)',
+                        opacity: 0,
+                        x: idx % 2 === 0 ? -18 : 18,
+                        y: 14,
+                        scale: 0.97,
+                      }}
+                      animate={{
+                        filter: 'blur(0px)',
+                        opacity: 1,
+                        x: 0,
+                        y: 0,
+                        scale: 1,
+                      }}
+                      whileHover={{ y: -2, scale: 1.015 }}
+                      whileTap={{ scale: 0.975 }}
                       transition={{
-                        duration: 0.85,
-                        delay: 0.44 + idx * 0.09,
-                        ease: [0.22, 1, 0.36, 1],
+                        duration: 0.7,
+                        delay: 0.38 + idx * 0.09,
+                        ease: [0.16, 1, 0.3, 1],
                       }}
                     >
                       <SpotlightCard
                         spotlightColor="rgba(45, 212, 191, 0.14)"
-                        className="!p-0 !rounded-lg !bg-[var(--bg-surface)] !border-[var(--border-subtle)] hover:!border-[var(--clinical-teal)]/40 transition-colors h-full"
+                        className="!p-0 !rounded-xl !bg-[var(--bg-surface)] !border-[var(--border-subtle)] hover:!border-[var(--clinical-teal)]/45 transition-colors h-full shadow-2xs"
                       >
                         <button
                           onClick={() => handleSendMessage(promptText)}
-                          className="w-full h-full p-3 text-xs text-[var(--text-primary)] text-left flex items-center justify-between group cursor-pointer"
+                          className="w-full h-full p-3.5 text-xs text-[var(--text-primary)] text-left flex items-center justify-between group cursor-pointer"
                         >
                           <span className="line-clamp-2 leading-relaxed">{promptText}</span>
-                          <Sparkles size={12} className="text-[var(--text-muted)] group-hover:text-[var(--clinical-teal)] transition-colors shrink-0 ml-2" />
+                          <Sparkles size={12} className="text-[var(--text-muted)] group-hover:text-[var(--clinical-teal)] group-hover:rotate-12 transition-all shrink-0 ml-2" />
                         </button>
                       </SpotlightCard>
                     </motion.div>
@@ -943,7 +957,7 @@ const MultiRagChatPage = () => {
                     handleSendMessage();
                   }
                 }}
-                placeholder="Type your symptoms or health question..."
+                placeholder="Tell your symptoms..."
                 className="chat-composer-input flex-1 bg-transparent text-base sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] border-0 outline-none focus:outline-none focus-visible:outline-none ring-0 focus:ring-0 resize-none py-2.5 sm:py-2 max-h-32 sm:max-h-40 overflow-y-auto leading-snug"
               />
 
