@@ -5,22 +5,22 @@ import { workflowSteps, coreIntelligence } from '../../constants/index.js';
 const IOS_EASE = [0.16, 1, 0.3, 1];
 
 const EnergyStepConnector = ({ flip = false, delay = 0 }) => {
-	// Smooth responsive S-curve with SVG orient="auto" arrowhead (MagicUI AnimatedBeam style)
+	// Smooth half-round C-arc centered between cards, alternating left/right
 	const d = flip
-		? 'M 20 4 C 45 4, 115 30, 138 30'
-		: 'M 140 4 C 115 4, 45 30, 22 30';
+		? 'M 60 3 C 24 3, 24 39, 60 39'
+		: 'M 60 3 C 96 3, 96 39, 60 39';
 	const markerId = `goldArrow-${flip ? 'L' : 'R'}`;
 	const gradId = `goldBeam-${flip ? 'L' : 'R'}`;
 
 	return (
 		<div className="flex justify-center py-0.5" aria-hidden="true">
 			<svg
-				viewBox="0 0 160 36"
+				viewBox="0 0 120 44"
 				fill="none"
-				className="w-32 sm:w-44 h-8 sm:h-9 overflow-visible"
+				className="w-28 sm:w-32 h-10 sm:h-11 overflow-visible"
 			>
 				<defs>
-					<linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="0%">
+					<linearGradient id={gradId} x1="0%" y1="0%" x2="0%" y2="100%">
 						<stop offset="0%" stopColor="#FEF08A" />
 						<stop offset="50%" stopColor="#FACC15" />
 						<stop offset="100%" stopColor="#F59E0B" />
@@ -45,7 +45,7 @@ const EnergyStepConnector = ({ flip = false, delay = 0 }) => {
 					</marker>
 				</defs>
 
-				{/* Clean subtle base track */}
+				{/* Subtle half-round base guide */}
 				<path
 					d={d}
 					stroke="var(--border-light)"
@@ -54,22 +54,22 @@ const EnergyStepConnector = ({ flip = false, delay = 0 }) => {
 					markerEnd={`url(#${markerId})`}
 				/>
 
-				{/* Smooth golden energy beam gliding along the curve */}
+				{/* Smooth golden energy beam gliding along the half-round arc */}
 				<motion.path
 					d={d}
 					stroke={`url(#${gradId})`}
-					strokeWidth="3.5"
+					strokeWidth="3.6"
 					strokeLinecap="round"
 					style={{ filter: 'drop-shadow(0 0 5px rgba(250, 204, 21, 0.45))' }}
-					initial={{ pathLength: 0.35, pathOffset: 0, opacity: 0 }}
+					initial={{ pathLength: 0.38, pathOffset: 0, opacity: 0 }}
 					animate={{
-						pathOffset: [0, 0.68],
+						pathOffset: [0, 0.65],
 						opacity: [0, 1, 1, 0],
 					}}
 					transition={{
 						duration: 1.35,
 						repeat: Infinity,
-						repeatDelay: 0.3,
+						repeatDelay: 0.25,
 						delay,
 						ease: 'easeInOut',
 					}}
