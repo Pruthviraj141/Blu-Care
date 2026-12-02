@@ -126,6 +126,32 @@ COMMON_SYMPTOM_PATTERNS = [
     ("pulsating", "throbbing pain"),
     ("band-like", "band-like non-throbbing headache"),
     ("non-throbbing", "band-like non-throbbing headache"),
+    ("eyes are yellow", "yellow eyes"),
+    ("yellow eyes", "yellow eyes"),
+    ("yellowish eyes", "yellow eyes"),
+    ("yellowing of eyes", "yellow eyes"),
+    ("yellow skin", "yellow skin"),
+    ("jaundice", "jaundice"),
+    ("piliya", "jaundice"),
+    ("dark yellow urine", "dark urine"),
+    ("tea-colored urine", "dark urine"),
+    ("dark urine", "dark urine"),
+    ("pale stools", "pale stools"),
+    ("loss of appetite", "loss of appetite"),
+    ("no appetite", "loss of appetite"),
+    ("poor appetite", "loss of appetite"),
+    ("burning urination", "burning urination"),
+    ("burning when urinating", "burning urination"),
+    ("pain while urinating", "burning urination"),
+    ("burning pee", "burning urination"),
+    ("frequent urination", "frequent urination"),
+    ("shaking chills", "rigors"),
+    ("rigors", "rigors"),
+    ("profuse sweating", "profuse sweating"),
+    ("sweating", "sweating"),
+    ("constipation", "constipation"),
+    ("right upper abdominal pain", "right upper abdominal pain"),
+    ("lower abdominal pain", "lower abdominal pain"),
 ]
 
 
@@ -363,6 +389,14 @@ class PatientLookupEngine:
         """
         msg_lower = message.lower()
         found_any = False
+
+        # Preserve meaningful user descriptions across turns so nothing is lost between messages
+        msg_trimmed = re.sub(r"\s+", " ", (message or "").strip())
+        if len(msg_trimmed) > 3 and msg_trimmed.lower() not in {"yes", "no", "none", "ok", "okay", "nothing", "nope", "nil"}:
+            existing_ctx = (case.relevant_context or "").strip()
+            if msg_trimmed.lower() not in existing_ctx.lower():
+                combined = f"{existing_ctx}; {msg_trimmed}".strip("; ")
+                case.relevant_context = combined[-450:]
 
         # Split message into clauses to associate durations and severities with individual symptoms
         clauses = re.split(r"[,;]|\band\b", message)

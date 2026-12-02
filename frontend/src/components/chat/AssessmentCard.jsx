@@ -1,9 +1,8 @@
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { Stethoscope, AlertTriangle, CheckCircle2, ChevronDown } from 'lucide-react';
+import React from 'react';
+import { motion } from 'motion/react';
+import { Stethoscope, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import RiskBadge from '../ui/RiskBadge';
 import AssessmentSummary from './AssessmentSummary';
-import ConditionCard from './ConditionCard';
 import SourceAccordion from './SourceAccordion';
 import CareActionBar from './CareActionBar';
 
@@ -18,7 +17,6 @@ const AssessmentCard = ({
   activeActionId = null,
   ayurvedicGuidance = null,
 }) => {
-  const [showAlternatives, setShowAlternatives] = useState(false);
 
   if (!assessment) return null;
 
@@ -51,7 +49,7 @@ const AssessmentCard = ({
               Possible Condition
             </span>
             {topCondition?.recommended_care_setting && (
-              <span className="text-[11px] px-2 py-0.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
+              <span className="text-[11px] leading-snug px-2.5 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
                 {topCondition.recommended_care_setting}
               </span>
             )}
@@ -106,37 +104,34 @@ const AssessmentCard = ({
         </div>
       )}
 
-      {/* 4. Other Differential Possibilities (Collapsed by Default) */}
+      {/* 4. Other Possible Conditions (2 & 3 shown in short, always visible) */}
       {secondaryConditions.length > 0 && (
-        <div className="space-y-2">
-          <button
-            type="button"
-            onClick={() => setShowAlternatives((prev) => !prev)}
-            className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--text-secondary)] transition-colors cursor-pointer"
-          >
-            <span>Other Possible Conditions ({secondaryConditions.length})</span>
-            <ChevronDown
-              size={14}
-              className="t-accordion-chevron"
-              data-open={showAlternatives ? 'true' : 'false'}
-            />
-          </button>
-
-          <AnimatePresence initial={false}>
-            {showAlternatives && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-                className="overflow-hidden space-y-2"
+        <div className="space-y-1.5 pt-1">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            Also Possible
+          </span>
+          <div className="space-y-1.5">
+            {secondaryConditions.slice(0, 2).map((cond, idx) => (
+              <div
+                key={cond.condition_id || idx}
+                className="flex items-start gap-2.5 px-3 py-2 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)]"
               >
-                {secondaryConditions.map((cond, idx) => (
-                  <ConditionCard key={cond.condition_id || idx} condition={cond} index={idx + 1} />
-                ))}
-              </motion.div>
-            )}
-          </AnimatePresence>
+                <span className="w-5 h-5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[11px] font-mono font-semibold text-[var(--text-secondary)] flex items-center justify-center shrink-0 mt-0.5">
+                  {idx + 2}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs sm:text-sm font-semibold text-[var(--text-primary)] leading-snug">
+                    {cond.name}
+                  </p>
+                  {cond.explanation && (
+                    <p className="text-[11px] sm:text-xs text-[var(--text-secondary)] leading-snug line-clamp-2 mt-0.5">
+                      {cond.explanation}
+                    </p>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 

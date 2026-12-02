@@ -21,7 +21,10 @@ class ClinicalGapResult(BaseModel):
 
 # Symptom-specific clinical discriminators used to ask dynamic, doctor-like follow-up questions
 SYMPTOM_DISCRIMINATORS: Dict[str, str] = {
-    "fever": "duration (how many days), severity/temperature (mild, high, or thermometer reading), and associated symptoms (pain behind the eyes, joint or bone pain, chills, cough, sore throat, rash, vomiting, or loose motions)",
+    "fever": "duration (how many days), severity/temperature (mild, high, or thermometer reading), and associated symptoms (yellow eyes/skin or dark urine, pain behind the eyes, joint or bone pain, chills/rigors, cough, sore throat, burning urination, rash, vomiting, or loose motions)",
+    "yellow eyes": "duration, whether skin looks yellow or urine is dark tea-colored, and associated symptoms (fever, loss of appetite, nausea, vomiting, or upper abdominal discomfort)",
+    "jaundice": "duration, whether eyes/skin are yellow or urine is dark tea-colored, and associated symptoms (fever, loss of appetite, nausea, vomiting, or upper abdominal discomfort)",
+    "burning urination": "duration, frequency/urgency of urination, and associated symptoms (fever, chills, cloudy urine, lower abdominal pain, or back/flank pain)",
     "cough": "duration, whether it is dry or brings up phlegm/sputum, and associated symptoms (fever, chills, scratchy throat, runny or blocked nose, breathlessness, or chest discomfort)",
     "headache": "when it started, severity (mild, moderate, or severe), pain pattern (dull band-like pressure vs one-sided throbbing/pulsating pain), and associated symptoms (nausea/vomiting, light or sound sensitivity, fever, or dizziness)",
     "stomach pain": "duration, whether there are abdominal cramps, intensity, and associated symptoms (nausea, vomiting, watery loose motions, or fever)",

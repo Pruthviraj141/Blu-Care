@@ -158,11 +158,11 @@ Schema requirements:
 - For each condition provide:
   - condition_id: clean alphanumeric slug (e.g. 'cond-viral-fever', 'cond-influenza', 'cond-bronchitis')
   - name: clinical condition name
-  - explanation: clinical rationale supported directly by the text
+  - explanation: for the #1 most likely condition, write 1–2 clear, simple sentences; for #2 and #3, keep it to 1 very short sentence (under 15 words)
   - supporting_evidence_ids: array of document tokens (e.g. ['[MED-VIRAL-FEVER-06]'] or ['[S1]'])
   - findings_against: any symptoms patient reported or denied that make this less certain
   - uncertainties: clinical uncertainties that require physical or lab testing
-  - recommended_care_setting: care setting (e.g. 'Outpatient / Primary Care Clinic with home monitoring' or 'Emergency Department')
+  - recommended_care_setting: short care setting label (e.g. 'Primary Care Clinic', 'Outpatient Clinic', or 'Emergency Department')
 
 Patient Symptoms:
 {patient_facts}

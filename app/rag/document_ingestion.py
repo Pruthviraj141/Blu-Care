@@ -119,6 +119,58 @@ CURATED_MEDICAL_KNOWLEDGE: List[Dict[str, Any]] = [
         ),
     },
     {
+        "document_id": "MED-HEPATITIS-JAUNDICE-09",
+        "title": "Acute Viral Hepatitis and Jaundice: Clinical Assessment",
+        "publisher": "WHO Viral Hepatitis Clinical Guidelines",
+        "source_url": "https://www.who.int/health-topics/hepatitis",
+        "clinical_topic": "Infectious Disease / Hepatology",
+        "content": (
+            "Acute viral hepatitis and jaundice present with yellow eyes (yellowing of the eyes / scleral icterus) and yellow skin, dark tea-colored urine, "
+            "pale stools, fever, loss of appetite, nausea, vomiting, fatigue, and right upper abdominal discomfort. "
+            "Supportive outpatient care includes adequate hydration, avoiding alcohol and hepatotoxic medications (such as unnecessary high-dose paracetamol), "
+            "and prompt liver function blood testing (bilirubin, ALT/AST) and viral hepatitis serology. Urgent hospital evaluation is required for "
+            "confusion, drowsiness, persistent vomiting, or easy bruising/bleeding."
+        ),
+    },
+    {
+        "document_id": "MED-TYPHOID-FEVER-10",
+        "title": "Enteric (Typhoid) Fever: Clinical Triage and Management",
+        "publisher": "WHO Typhoid Fever Surveillance and Management Guidelines",
+        "source_url": "https://www.who.int/news-room/fact-sheets/detail/typhoid",
+        "clinical_topic": "Infectious Disease / Bacterial",
+        "content": (
+            "Typhoid (enteric) fever presents with prolonged or step-ladder rising high fever lasting 4 to 7+ days, frontal headache, "
+            "generalized weakness, loss of appetite, abdominal pain, and constipation or loose stools. "
+            "Confirmed or suspected typhoid requires physician evaluation for blood culture/diagnostic testing and targeted antibiotic therapy, "
+            "alongside oral hydration and soft nutritious fluids. Urgent care is needed for severe abdominal distension, GI bleeding, or confusion."
+        ),
+    },
+    {
+        "document_id": "MED-MALARIA-11",
+        "title": "Malaria: Acute Febrile Triage and Diagnostic Guidance",
+        "publisher": "WHO Guidelines for Malaria",
+        "source_url": "https://www.who.int/publications/i/item/guidelines-for-malaria",
+        "clinical_topic": "Infectious Disease / Vector-Borne",
+        "content": (
+            "Malaria typically presents with acute cyclical or recurrent high fever accompanied by intense chills and rigors (shaking shivering), "
+            "followed by profuse sweating as the fever subsides, along with headache, muscle aches, nausea, and fatigue. "
+            "Prompt parasitological diagnosis (rapid diagnostic test or blood smear) and physician-prescribed antimalarial treatment are essential. "
+            "Urgent hospitalization is required for altered consciousness, severe anemia, jaundice, dark urine, or breathing distress."
+        ),
+    },
+    {
+        "document_id": "MED-UTI-12",
+        "title": "Uncomplicated Urinary Tract Infection (UTI) Clinical Guidance",
+        "publisher": "NICE Urinary Tract Infection Guidelines",
+        "source_url": "https://www.nice.org.uk/guidance/ng109",
+        "clinical_topic": "Infectious Disease / Urology",
+        "content": (
+            "Urinary tract infection (UTI) presents with burning or pain during urination (dysuria), frequent urination, urinary urgency, "
+            "cloudy or strong-smelling urine, and lower abdominal or suprapubic discomfort. High fever, rigors, nausea/vomiting, or flank/back pain "
+            "suggest upper tract involvement (pyelonephritis) requiring prompt medical assessment, urine testing, and antibiotic therapy."
+        ),
+    },
+    {
         "document_id": "AYU-FEVER-JWARA-01",
         "title": "Ayurvedic Clinical Guidance for Jwara (Acute Febrile Illness)",
         "publisher": "Ministry of AYUSH Guidelines / Ayurvedic Pharmacopoeia of India",

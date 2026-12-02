@@ -106,17 +106,7 @@ def build_medical_query(case: PatientCase, domain: Optional[str] = None) -> str:
     if case.primary_symptom.value:
         parts.append(str(case.primary_symptom.value).strip())
 
-    # 2. Duration & Onset
-    if case.duration.value:
-        parts.append(f"lasting {case.duration.value}")
-    elif case.symptom_onset.value:
-        parts.append(f"onset {case.symptom_onset.value}")
-
-    # 3. Severity
-    if case.severity.value and case.severity.value != "unknown":
-        parts.append(f"severity {case.severity.value}")
-
-    # 4. Associated Symptoms (Positive)
+    # 2. Associated Symptoms (High-signal discriminators placed early for dense + rerank focus)
     if case.associated_symptoms:
         primary_lower = str(case.primary_symptom.value or "").lower()
         denied_lowers = {d.lower() for d in case.denied_symptoms if d}
@@ -125,7 +115,27 @@ def build_medical_query(case: PatientCase, domain: Optional[str] = None) -> str:
             if s and s.lower() != primary_lower and s.lower() not in denied_lowers
         ]
         if valid_assoc:
-            parts.append(f"with {', '.join(valid_assoc)}")
+            synonym_map = {
+                "yellow eyes": "yellow eyes (jaundice, yellowing of eyes, viral hepatitis)",
+                "yellow skin": "yellow skin (jaundice, viral hepatitis)",
+                "dark urine": "dark urine (jaundice, tea-colored urine, viral hepatitis)",
+                "pain behind eyes": "pain behind eyes (retro-orbital pain, dengue)",
+                "burning urination": "burning urination (dysuria, urinary tract infection)",
+                "rigors": "rigors (shaking chills, malaria)",
+                "profuse sweating": "profuse sweating (malaria)",
+            }
+            expanded_assoc = [synonym_map.get(s.lower(), s) for s in valid_assoc]
+            parts.append(f"with {', '.join(expanded_assoc)}")
+
+    # 3. Duration & Onset
+    if case.duration.value:
+        parts.append(f"lasting {case.duration.value}")
+    elif case.symptom_onset.value:
+        parts.append(f"onset {case.symptom_onset.value}")
+
+    # 4. Severity
+    if case.severity.value and case.severity.value != "unknown":
+        parts.append(f"severity {case.severity.value}")
 
     # 5. Denied Symptoms (Negative context - crucial for differential diagnosis)
     if case.denied_symptoms:
@@ -137,6 +147,10 @@ def build_medical_query(case: PatientCase, domain: Optional[str] = None) -> str:
     # 6. Relevant medical history context
     if case.medical_history:
         parts.append(f"history of {', '.join(case.medical_history)}")
+
+    # 7. Cross-turn preserved user notes (captures natural phrasing across turns)
+    if case.relevant_context:
+        parts.append(f"clinical notes: {case.relevant_context}")
 
     query = " ".join(parts).strip()
     return query or "acute symptom triage consultation"
