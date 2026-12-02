@@ -4,43 +4,69 @@ import { workflowSteps, coreIntelligence } from '../../constants/index.js';
 
 const IOS_EASE = [0.16, 1, 0.3, 1];
 
-const EnergyStepConnector = ({ delay = 0 }) => {
-	const d = 'M 20 2 L 20 28';
-	return (
-		<div className="flex justify-center py-1" aria-hidden="true">
-			<svg width="40" height="32" viewBox="0 0 40 32" fill="none" className="overflow-visible">
-				{/* Thick subtle base guide */}
-				<path d={d} stroke="var(--border-light)" strokeWidth="3.5" strokeLinecap="round" />
+const EnergyStepConnector = ({ flip = false, delay = 0 }) => {
+	// Tilted diagonal S-curve sweeping from left/right edges like a lightning arc
+	const d = flip
+		? 'M 22 3 C 34 11, 78 14, 96 29'
+		: 'M 98 3 C 86 11, 42 14, 24 29';
+	const head = flip
+		? 'M 88 26 L 97 30 L 94 20.5'
+		: 'M 32 26 L 23 30 L 26 20.5';
 
-				{/* Smooth thick liquid energy pulse gliding straight down */}
+	return (
+		<div className="flex justify-center py-0.5" aria-hidden="true">
+			<motion.svg
+				width="120"
+				height="34"
+				viewBox="0 0 120 34"
+				fill="none"
+				animate={{ rotate: flip ? [-1.5, 1.5, -1.5] : [1.5, -1.5, 1.5] }}
+				transition={{ duration: 2.8, repeat: Infinity, ease: 'easeInOut', delay }}
+				className="overflow-visible"
+			>
+				<defs>
+					<linearGradient id={`goldBolt-${flip ? 'L' : 'R'}`} x1="0%" y1="0%" x2="100%" y2="100%">
+						<stop offset="0%" stopColor="#FEF08A" />
+						<stop offset="50%" stopColor="#FACC15" />
+						<stop offset="100%" stopColor="#F59E0B" />
+					</linearGradient>
+				</defs>
+
+				{/* Subtle base arc */}
+				<path d={d} stroke="var(--border-light)" strokeWidth="3.2" strokeLinecap="round" />
+
+				{/* Electric golden lightning arc */}
 				<motion.path
 					d={d}
-					stroke="var(--accent-sage)"
-					strokeWidth="4"
+					stroke={`url(#goldBolt-${flip ? 'L' : 'R'})`}
+					strokeWidth="3.8"
 					strokeLinecap="round"
-					initial={{ pathLength: 0.45, pathOffset: 0, opacity: 0 }}
+					style={{ filter: 'drop-shadow(0 0 5px rgba(250, 204, 21, 0.5))' }}
+					initial={{ pathLength: 0.42, pathOffset: 0, opacity: 0.2 }}
 					animate={{
-						pathOffset: [0, 0.58],
-						opacity: [0, 1, 1, 0],
+						pathOffset: [0, 0.62],
+						opacity: [0.25, 1, 1, 0.25],
 					}}
 					transition={{
-						duration: 1.4,
+						duration: 1.05,
 						repeat: Infinity,
-						repeatDelay: 0.25,
+						repeatDelay: 0.35,
 						delay,
-						ease: 'easeInOut',
+						ease: [0.22, 1, 0.36, 1],
 					}}
 				/>
 
-				{/* Bold, crisp Arrowhead */}
-				<path
-					d="M 12.5 21.5 L 20 29 L 27.5 21.5"
-					stroke="var(--accent-sage)"
+				{/* Tilted Golden Arrowhead */}
+				<motion.path
+					d={head}
+					stroke="#FACC15"
 					strokeWidth="3.2"
 					strokeLinecap="round"
 					strokeLinejoin="round"
+					animate={{ opacity: [0.5, 1, 0.5] }}
+					transition={{ duration: 1.4, repeat: Infinity, delay, ease: 'easeInOut' }}
 				/>
-			</svg>
+			</motion.svg>
 		</div>
 	);
 };
@@ -122,7 +148,7 @@ const Cocktails = () => {
 										</motion.div>
 
 										{idx < workflowSteps.length - 1 && (
-											<EnergyStepConnector delay={idx * 0.25} />
+											<EnergyStepConnector flip={fromLeft} delay={idx * 0.22} />
 										)}
 									</div>
 								);
@@ -154,13 +180,13 @@ const Cocktails = () => {
 								/>
 								<motion.path
 									d="M2 14H20L25 5L31 22L37 9L41 14H82"
-									stroke="var(--accent-sage)"
-									strokeWidth="2.2"
+									stroke="#FACC15"
+									strokeWidth="2.4"
 									strokeLinecap="round"
 									strokeLinejoin="round"
 									initial={{ pathLength: 0.35, pathOffset: 0, opacity: 0 }}
 									animate={{ pathOffset: [0, 0.7], opacity: [0, 1, 1, 0] }}
-									transition={{ duration: 2.1, repeat: Infinity, ease: 'easeInOut' }}
+									transition={{ duration: 1.9, repeat: Infinity, ease: 'easeInOut' }}
 								/>
 							</svg>
 						</div>
