@@ -33,38 +33,62 @@
 .care-sheet li svg { align-self: flex-start; flex: none; margin-top: .15rem; color: var(--accent-sage); }
 .care-trace { background: repeating-linear-gradient(90deg, transparent 0 11px, var(--border-light) 11px 12px); }
 .care-trace svg { width: 100%; height: 2.5rem; }
-.care-trace path { fill: none; stroke: var(--accent-sage); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.care-trace :is(path, use) { fill: none; stroke: var(--accent-sage); stroke-width: 2; vector-effect: non-scaling-stroke; }
+/* Highlights ride along the original strokes without shifting the layout. */
+.care-arrow-light, .care-trace-light { opacity: 0; }
+
 @media (prefers-reduced-motion: no-preference) {
+  .care-guide h2.care-in-view,
   .care-guide li.care-in-view > div {
-    animation: care-step-enter 480ms cubic-bezier(.2,.7,.25,1) both;
+    animation: care-enter 650ms cubic-bezier(.2,.7,.25,1) both;
+    animation-delay: calc(var(--care-order, 0) * 75ms);
   }
   .care-sheet li.care-in-view > svg,
   .care-steps li.care-in-view > .care-number {
-    animation: care-mark-enter 550ms ease-out both;
+    animation: care-mark-enter 720ms cubic-bezier(.2,.7,.25,1) both;
+    animation-delay: calc(var(--care-order) * 75ms);
+  }
+  .care-sheet li.care-in-view {
+    animation: care-row-glow 1.15s ease-out both;
+    animation-delay: calc(var(--care-order) * 75ms);
   }
   .care-arrow.care-in-view path {
     stroke-dasharray: 1;
-    animation: care-arrow-draw 760ms cubic-bezier(.3,.1,.25,1) both;
+    animation: care-draw 680ms ease-out both;
   }
   .care-trace.care-in-view path {
-    stroke-dasharray: 460;
-    animation: care-ink 1.4s ease-out both;
+    stroke-dasharray: 1;
+    animation: care-draw 1s ease-out both;
   }
-  @keyframes care-step-enter {
-    from { opacity: .55; transform: translateY(.55rem); }
+  .care-arrow.care-in-view .care-arrow-light,
+  .care-trace.care-in-view .care-trace-light {
+    stroke: #facc15;
+    stroke-dasharray: .24 1.2;
+    animation: care-sweep 1.15s 650ms ease-in-out 2 both;
+  }
+  .care-trace.care-in-view .care-trace-light { animation-delay: 900ms; }
+
+  @keyframes care-enter {
+    from { opacity: .38; transform: translateY(1rem); }
     to { opacity: 1; transform: translateY(0); }
   }
   @keyframes care-mark-enter {
-    from { opacity: .6; transform: translateY(.3rem) scale(.85); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
+    0% { opacity: .45; transform: translateY(.5rem) scale(.74); }
+    60% { opacity: 1; transform: translateY(0) scale(1.14); }
+    100% { transform: scale(1); }
   }
-  @keyframes care-arrow-draw {
+  @keyframes care-row-glow {
+    0%, 100% { background-color: transparent; }
+    38% { background-color: color-mix(in srgb, var(--accent-sage) 14%, transparent); }
+  }
+  @keyframes care-draw {
     from { stroke-dashoffset: 1; }
     to { stroke-dashoffset: 0; }
   }
-  @keyframes care-ink {
-    from { stroke-dashoffset: 460; }
-    to { stroke-dashoffset: 0; }
+  @keyframes care-sweep {
+    0% { opacity: 0; stroke-dashoffset: .24; }
+    20%, 78% { opacity: 1; }
+    100% { opacity: 0; stroke-dashoffset: -1; }
   }
 }
 @media (max-width: 47rem) {
