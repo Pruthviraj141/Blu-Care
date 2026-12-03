@@ -494,56 +494,6 @@ body {
         @apply w-full md:h-[80%] h-1/2 absolute bottom-0 left-0 md:object-contain object-bottom object-cover opacity-30;
     }
 
-    #cocktails {
-        @apply relative min-h-dvh w-full overflow-hidden;
-        background-color: var(--bg-surface);
-
-        #c-left-leaf {
-            @apply absolute left-0 md:bottom-0 md:top-auto -top-20 md:w-fit w-1/3 opacity-30;
-        }
-
-        #c-right-leaf {
-            @apply absolute right-0 md:bottom-0 md:top-auto -top-20 md:w-fit w-1/3 opacity-30;
-        }
-
-        .list {
-            @apply container mx-auto relative z-10 pt-14 md:pt-20 px-5;
-
-            .popular {
-                @apply space-y-6 w-full;
-            }
-
-            .loved {
-                @apply space-y-6 w-full pb-8 md:pb-0;
-            }
-
-            h2 {
-                @apply text-xl font-medium text-primary;
-            }
-
-            ul {
-                @apply space-y-8;
-
-                li {
-                    @apply flex justify-between items-start border-b border-light pb-4;
-
-                    h3 {
-                        @apply font-sans 2xl:text-2xl text-xl font-normal;
-                        color: var(--accent-sage);
-                    }
-
-                    p {
-                        @apply text-sm text-subdued;
-                    }
-
-                    span {
-                        @apply text-xl font-light text-primary;
-                    }
-                }
-            }
-        }
-    }
-
     #about {
         @apply py-12 md:py-16 container mx-auto;
 
