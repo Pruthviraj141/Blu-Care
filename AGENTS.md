@@ -9,6 +9,14 @@
 - **Reverse proxy**: Nginx on ports 80/443 with Let's Encrypt TLS (`certbot.timer` auto-renewal) serving `frontend/dist/` and proxying `/api/`, `/session/`, and `/health` to `127.0.0.1:8000`
 - **Antigravity Remote Control**: Running on this host; do NOT stop, reset, or log out `agy`.
 
+## Keep development focused
+
+- Inspect only the files and nearby dependencies relevant to the task. Reuse verified context and expand the review only when the change or a finding warrants it.
+- Use only relevant installed skills and MCP tools. Reuse existing dependencies and skills. Install missing tools or research online only when needed for the task.
+- Make the smallest complete change. Follow established patterns and avoid speculative abstractions, unrelated refactoring, and formatting churn.
+- For small changes, implement directly and run targeted checks. For complex RAG, security, authentication, or medical safety changes, trace affected flows and thoroughly test regressions, failure paths, and applicable safety and isolation guarantees. Preserve required CI/CD checks and deployment safeguards at every scope.
+- Report blockers immediately. Retry only when new evidence or a changed condition gives a reason to expect a different result. Finish when the requested work and applicable checks are complete. Keep the final report brief.
+
 ## Development and pull request workflow
 
 1. Fetch the latest `origin/cloud-development` for every development task. Verify its commit and start a dedicated feature branch from that revision. Preserve existing work by using a separate worktree or checkout when necessary.
