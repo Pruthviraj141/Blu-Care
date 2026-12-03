@@ -102,11 +102,31 @@ def build_medical_query(case: PatientCase, domain: Optional[str] = None) -> str:
     elif any(term in str(case.primary_symptom.value or "").lower() for term in ["ayurved", "ayush", "traditional", "jwara", "kasa", "shirashoola"]):
         parts.append("Ayurvedic clinical guidance")
 
-    # 1. Primary Symptom (Core Subject)
-    if case.primary_symptom.value:
-        parts.append(str(case.primary_symptom.value).strip())
+    synonym_map = {
+        "yellow eyes": "yellow eyes (jaundice, yellowing of eyes, scleral icterus, acute viral hepatitis)",
+        "yellow skin": "yellow skin (jaundice, viral hepatitis)",
+        "jaundice": "jaundice (yellow eyes, scleral icterus, acute viral hepatitis)",
+        "dark urine": "dark urine (jaundice, tea-colored urine, viral hepatitis)",
+        "pain behind eyes": "pain behind eyes (retro-orbital pain, dengue)",
+        "burning urination": "burning urination (dysuria, urinary tract infection)",
+        "rigors": "rigors (shaking chills, malaria)",
+        "profuse sweating": "profuse sweating (malaria)",
+        "one-sided throbbing headache": "one-sided throbbing headache (unilateral pulsating migraine photophobia)",
+        "band-like non-throbbing headache": "band-like non-throbbing headache (dull tension-type headache)",
+    }
 
-    # 2. Associated Symptoms (High-signal discriminators placed early for dense + rerank focus)
+    # 1. Primary Symptom (Core Subject, with semantic expansion)
+    if case.primary_symptom.value:
+        p_val = str(case.primary_symptom.value).strip()
+        parts.append(synonym_map.get(p_val.lower(), p_val))
+
+    # 2. Semantic Keywords from SemanticSymptomAgent (crucial for rich dense + CrossEncoder match)
+    if getattr(case, "semantic_keywords", None):
+        sem_kw = [str(k).strip() for k in case.semantic_keywords if k and str(k).strip()]
+        if sem_kw:
+            parts.append(", ".join(sem_kw))
+
+    # 3. Associated Symptoms (High-signal discriminators placed early for dense + rerank focus)
     if case.associated_symptoms:
         primary_lower = str(case.primary_symptom.value or "").lower()
         denied_lowers = {d.lower() for d in case.denied_symptoms if d}
@@ -115,15 +135,6 @@ def build_medical_query(case: PatientCase, domain: Optional[str] = None) -> str:
             if s and s.lower() != primary_lower and s.lower() not in denied_lowers
         ]
         if valid_assoc:
-            synonym_map = {
-                "yellow eyes": "yellow eyes (jaundice, yellowing of eyes, viral hepatitis)",
-                "yellow skin": "yellow skin (jaundice, viral hepatitis)",
-                "dark urine": "dark urine (jaundice, tea-colored urine, viral hepatitis)",
-                "pain behind eyes": "pain behind eyes (retro-orbital pain, dengue)",
-                "burning urination": "burning urination (dysuria, urinary tract infection)",
-                "rigors": "rigors (shaking chills, malaria)",
-                "profuse sweating": "profuse sweating (malaria)",
-            }
             expanded_assoc = [synonym_map.get(s.lower(), s) for s in valid_assoc]
             parts.append(f"with {', '.join(expanded_assoc)}")
 
@@ -317,9 +328,9 @@ def prepare_retrieval_query(
         return (dense_query, resolved_query, "symptom_triage")
 
     # 7. Fallback Query Construction from Structured PatientCase
-    if case and case.primary_symptom.value:
+    if case and (case.primary_symptom.value or case.symptoms or case.semantic_keywords or case.relevant_context):
         dense_query = build_medical_query(case, domain=domain)
-        return (dense_query, resolved_query, "symptom_triage")
+        return (dense_query, dense_query, "symptom_triage")
 
     # 8. General fallback based on question pattern
     determined_intent = "direct_knowledge" if is_direct_question and not has_personal_patient_markers else "symptom_triage"

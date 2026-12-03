@@ -293,6 +293,23 @@ class PatientLookupEngine:
             case.resolve_pending_question(answer_value=symptom_name, turn_id=turn_id)
             return True
 
+        is_neg_or_declined = msg_lower.strip(" .,!?") in {
+            "no", "nope", "nah", "none", "nothing", "nil", "don't know", "dont know", "not sure"
+        } or any(
+            w in msg_lower
+            for w in (
+                "not measured", "haven't measured", "havent measured", "haven't checked", "havent checked",
+                "didn't check", "didnt check", "didn't measure", "didnt measure", "no thermometer",
+                "have not measured", "have not checked",
+            )
+        )
+
+        # Always capture unmeasured temperature statement regardless of pending category
+        if any(w in msg_lower for w in ("not measured", "haven't measured", "havent measured", "no thermometer", "have not measured", "didn't measure", "didnt measure")):
+            case.measured_temperature = "Not measured"
+            if "measured_temperature" not in case.declined_fields:
+                case.declined_fields.append("measured_temperature")
+
         # Case B: Pending question was symptom duration
         if target.category == "symptom_duration":
             dur = cls.extract_duration_string(message)
@@ -301,6 +318,11 @@ class PatientLookupEngine:
                 if target_sym:
                     case.add_or_update_symptom(name=target_sym, duration=dur, turn_id=turn_id)
                 case.resolve_pending_question(answer_value=dur, turn_id=turn_id)
+                return True
+            if is_neg_or_declined:
+                if "duration" not in case.declined_fields:
+                    case.declined_fields.append("duration")
+                case.resolve_pending_question(answer_value="Unknown", turn_id=turn_id)
                 return True
 
         # Case C: Pending question was symptom severity
@@ -313,6 +335,11 @@ class PatientLookupEngine:
                 case.update_single_fact("severity", sev, FactStatus.PROVIDED, turn_id=turn_id)
                 case.resolve_pending_question(answer_value=sev, turn_id=turn_id)
                 return True
+            if is_neg_or_declined:
+                if "severity" not in case.declined_fields:
+                    case.declined_fields.append("severity")
+                case.resolve_pending_question(answer_value="Unknown", turn_id=turn_id)
+                return True
 
         # Case D: Pending question was measured temperature
         if target.category == "measured_temperature":
@@ -323,11 +350,12 @@ class PatientLookupEngine:
                 case.add_or_update_symptom("fever", measured_value=temp, severity=sev, turn_id=turn_id)
                 case.resolve_pending_question(answer_value=temp, turn_id=turn_id)
                 return True
-            # Check for subjective severity or statement that it wasn't measured with thermometer
-            if sev or any(w in msg_lower for w in ["mild", "moderate", "high", "haven't", "havent", "didn't", "didnt", "no thermometer", "not measured", "not checked"]):
-                val = f"Subjective ({sev or 'mild'})"
+            if sev or is_neg_or_declined:
+                val = f"Subjective ({sev})" if sev else "Not measured"
                 case.measured_temperature = val
-                case.add_or_update_symptom("fever", severity=sev or "mild", measured_value=val, turn_id=turn_id)
+                if "measured_temperature" not in case.declined_fields and not sev:
+                    case.declined_fields.append("measured_temperature")
+                case.add_or_update_symptom("fever", severity=sev, measured_value=val, turn_id=turn_id)
                 case.resolve_pending_question(answer_value=val, turn_id=turn_id)
                 return True
 

@@ -25,6 +25,7 @@ from app.rag.synthesizer import AyurvedicSynthesizer, EvidenceGroundedSynthesize
 from app.services.patient_case import PatientCase
 from app.services.patient_lookup import PatientLookupEngine
 from app.services.safety_engine import SafetyEngine
+from app.services.symptom_agent import SemanticSymptomAgent
 from app.services.symptom_extractor import SymptomExtractor
 
 logger = logging.getLogger(__name__)
@@ -282,6 +283,61 @@ def _merge_extracted_facts(case: PatientCase, message: str, turn_id: int) -> Non
         case.add_or_update_symptom(name=den, status="absent", turn_id=turn_id)
 
 
+def _apply_semantic_extraction(case: PatientCase, message: str, turn_id: int) -> bool:
+    """Runs SemanticSymptomAgent and merges symptoms, declines, and RAG semantic keywords into case."""
+    ext = SemanticSymptomAgent.analyze_turn(message, case, pending_question=case.pending_question)
+    if not ext:
+        return False
+
+    merged_any = False
+    for sym in ext.present_symptoms:
+        norm = case.normalize_symptom_name(sym) or sym.strip().lower()
+        if norm:
+            case.add_or_update_symptom(
+                name=norm,
+                status="present",
+                duration=ext.duration,
+                severity=ext.severity,
+                measured_value=ext.measured_temperature if "fever" in norm else None,
+                original_wording=sym,
+                turn_id=turn_id,
+            )
+            merged_any = True
+
+    for sym in ext.absent_symptoms:
+        norm = case.normalize_symptom_name(sym) or sym.strip().lower()
+        if norm:
+            case.add_or_update_symptom(name=norm, status="absent", turn_id=turn_id)
+            merged_any = True
+
+    if ext.duration:
+        case.update_single_fact("duration", ext.duration, "provided", turn_id=turn_id)
+    if ext.severity:
+        case.update_single_fact("severity", ext.severity, "provided", turn_id=turn_id)
+    if ext.measured_temperature:
+        case.measured_temperature = ext.measured_temperature
+        if ext.measured_temperature == "Not measured" and "measured_temperature" not in case.declined_fields:
+            case.declined_fields.append("measured_temperature")
+
+    if ext.semantic_rag_keywords:
+        existing = {k.lower() for k in (case.semantic_keywords or [])}
+        for kw in ext.semantic_rag_keywords:
+            clean_kw = kw.strip()
+            if clean_kw and clean_kw.lower() not in existing:
+                case.semantic_keywords.append(clean_kw)
+                existing.add(clean_kw.lower())
+        case.semantic_keywords = case.semantic_keywords[-12:]
+
+    if ext.answered_or_declined_pending and case.pending_target:
+        field_name = case.pending_target.field or case.pending_target.category
+        if field_name and field_name not in case.declined_fields:
+            case.declined_fields.append(field_name)
+        case.resolve_pending_question(answer_value=ext.measured_temperature or message.strip() or "Declined", turn_id=turn_id)
+        merged_any = True
+
+    return merged_any
+
+
 def intake_and_plan_node(state: WorkflowState) -> dict:
     """Extracts symptoms, detects intent once, and decides: ask question, follow-up, or diagnose."""
     t0 = time.time()
@@ -316,7 +372,8 @@ def intake_and_plan_node(state: WorkflowState) -> dict:
     # 3. Post-assessment follow-up chat (if user adds new symptoms, re-run RAG with updated case!)
     if state.get("has_assessment") and case.intake_status == "complete":
         merged_followup = PatientLookupEngine.inspect_and_merge_new_symptoms(message, case, turn_id=turn_id)
-        if merged_followup:
+        sem_followup = _apply_semantic_extraction(case, message, turn_id=turn_id)
+        if merged_followup or sem_followup:
             return {
                 "case_dict": case.model_dump(),
                 "intake_complete": True,
@@ -363,9 +420,11 @@ def intake_and_plan_node(state: WorkflowState) -> dict:
             "extraction_metrics": {"duration_s": round(time.time() - t0, 4), "is_repeat": True},
         }
 
-    # 6. Deterministic lookup + combined symptom extraction
+    # 6. Deterministic lookup + combined regex + SemanticSymptomAgent extraction
     answered = PatientLookupEngine.try_deterministic_answer(message, case, turn_id=turn_id)
     merged = PatientLookupEngine.inspect_and_merge_new_symptoms(message, case, turn_id=turn_id)
+    sem_merged = _apply_semantic_extraction(case, message, turn_id=turn_id)
+    merged = merged or sem_merged
     # Also extract duration/severity/temperature even when user answered an associated-symptoms or combined prompt
     if case.primary_symptom and case.primary_symptom.value:
         p_sym = str(case.primary_symptom.value)
@@ -695,30 +754,44 @@ def ayurvedic_guidance_node(state: WorkflowState) -> dict:
         condition_id = state.get("condition_id")
 
         latest_assessment = TriageRepository.get_latest_assessment(db, state["thread_id"])
-        if not latest_assessment or not latest_assessment.assessment_json:
-            raise HTTPException(
-                status_code=400,
-                detail="No completed clinical assessment found for this session. Complete triage intake first.",
-            )
+        conds = (
+            latest_assessment.assessment_json.get("possible_conditions", [])
+            if latest_assessment and latest_assessment.assessment_json
+            else []
+        )
 
-        conds = latest_assessment.assessment_json.get("possible_conditions", [])
-        if not condition_id and conds:
-            condition_id = conds[0].get("condition_id")
-
-        valid_conditions = [c.get("condition_id") for c in conds]
+        valid_conditions = [c.get("condition_id") for c in conds if c.get("condition_id")]
         condition_name = next((c.get("name") for c in conds if c.get("condition_id") == condition_id), None)
-        if not condition_name or condition_id not in valid_conditions:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Invalid condition_id '{condition_id}'. Valid conditions for this assessment are: {', '.join(valid_conditions)}",
-            )
 
-        query = f"Ayurvedic clinical guidance for {condition_name} traditional diet herbal remedies"
-        retrieval_res = MedicalRetrievalService.retrieve(query, limit=3)
+        # Gracefully resolve generic/missing condition_id instead of failing with HTTP 400
+        if not condition_name:
+            if conds:
+                condition_id = conds[0].get("condition_id") or "general-assessment"
+                condition_name = conds[0].get("name")
+            else:
+                present = [v.name for v in case.symptoms.values() if v.status == "present"]
+                condition_id = condition_id or "general-assessment"
+                condition_name = ", ".join(present) if present else (str(case.primary_symptom.value) if case.primary_symptom and case.primary_symptom.value else "General Symptoms")
+
+        present_terms = " ".join(v.name for v in case.symptoms.values() if v.status == "present")
+        query = f"Ayurvedic clinical guidance traditional diet herbal {condition_name} {present_terms}".strip()
+        retrieval_res = MedicalRetrievalService.retrieve(query, limit=10, score_threshold=0.15)
         ayu_docs = [
             d for d in retrieval_res.documents
             if d.metadata.get("clinical_topic", "").startswith("Complementary") or "AYU" in d.metadata.get("document_id", "")
-        ] or retrieval_res.documents[:2]
+        ]
+        # Fallback: scroll AYU-* docs directly from Qdrant if dense search top-10 missed them
+        if not ayu_docs:
+            from app.rag.store import get_qdrant_client
+            from langchain_core.documents import Document
+            pts, _ = get_qdrant_client().scroll(settings.qdrant_collection_name, limit=30, with_payload=True)
+            ayu_docs = [
+                Document(page_content=p.payload.get("page_content", ""), metadata=p.payload.get("metadata", {}))
+                for p in pts
+                if "AYU-" in str((p.payload or {}).get("metadata", {}).get("document_id", ""))
+            ][:3]
+        if not ayu_docs:
+            ayu_docs = retrieval_res.documents[:2]
 
         context_text = "\n\n".join([f"[{d.metadata.get('document_id', 'AYU-REF')}] {d.page_content}" for d in ayu_docs])
         source_ids = [d.metadata.get("document_id", "AYU-REF") for d in ayu_docs]
@@ -742,8 +815,8 @@ def ayurvedic_guidance_node(state: WorkflowState) -> dict:
             reply_parts.append("**⚠️ Contraindications & Precautions:** " + " • ".join(guidance.safety_and_contraindications[:2]))
         if guidance.citations:
             reply_parts.append(f"**Sources:** {', '.join(guidance.citations)}")
-        reply_parts.append(f"\n*{guidance.clinical_disclaimer}*")
-        bot_reply = "\n".join(reply_parts)
+        reply_parts.append(f"*{guidance.clinical_disclaimer}*")
+        bot_reply = "\n\n".join(reply_parts)
 
         sources = [
             {

@@ -52,7 +52,7 @@ class QuestionPlanner:
         norm_sym: str,
         missing_parts: List[str],
     ) -> Optional[str]:
-        """Uses a fast LLM call to craft one natural, tailored doctor question for the missing clinical details."""
+        """Uses a fast LLM call to craft one natural, tailored doctor question for ONLY the still-missing details."""
         try:
             llm = get_llm(temperature=0.2)
             known_summary = case.to_summary_dict()
@@ -60,15 +60,21 @@ class QuestionPlanner:
                 norm_sym,
                 "duration, severity (mild/moderate/severe), and any associated symptoms",
             )
+            previously_asked = [q.question_text for q in (case.question_ledger or []) if q.question_text]
+            declined_list = list(case.declined_fields or [])
             prompt = (
                 "You are an experienced, empathetic Indian doctor speaking to a patient in simple, everyday English.\n"
                 f"Known patient facts so far: {known_summary}\n"
                 f"Primary symptom: {norm_sym}\n"
-                f"Clinical details still needed: {', '.join(missing_parts)}\n"
-                f"Important discriminators for {norm_sym}: {discriminator_hint}\n\n"
-                "Ask ONE short, natural, easy-to-answer follow-up question (max 2 sentences) that gathers the missing details "
-                "so you can accurately narrow down the condition. Do NOT repeat facts the patient already told you. "
-                "Return ONLY the question text."
+                f"Clinical details STILL needed right now: {', '.join(missing_parts)}\n"
+                f"Topics ALREADY asked or declined by patient (STRICTLY FORBIDDEN to ask again): {declined_list}\n"
+                f"Previous questions already asked (DO NOT repeat or rephrase any part of these): {previously_asked}\n"
+                f"Symptom-specific discriminators for {norm_sym}: {discriminator_hint}\n\n"
+                "STRICT RULES:\n"
+                f"1. Ask ONLY about: {', '.join(missing_parts)}.\n"
+                "2. If 'duration' / 'how many days' is NOT in 'Clinical details STILL needed right now', DO NOT ask how many days or when it started.\n"
+                "3. If 'temperature' / 'severity' is NOT in 'Clinical details STILL needed right now', DO NOT ask about thermometer reading or severity.\n"
+                "4. Keep the question short (1–2 sentences) and easy to answer. Return ONLY the question text."
             )
             res = llm.invoke(prompt)
             text = (res.content or "").strip().strip('"')
@@ -110,11 +116,21 @@ class QuestionPlanner:
         primary_rec = case.get_symptom(primary_sym)
         norm_sym = (primary_rec.normalized_name if primary_rec else primary_sym).lower()
 
-        has_dur = bool((primary_rec and primary_rec.duration) or (case.duration and case.duration.value))
+        declined = set(case.declined_fields or [])
+        has_dur = bool(
+            (primary_rec and primary_rec.duration)
+            or (case.duration and case.duration.value)
+            or "duration" in declined
+            or case.is_question_already_asked("symptom_duration", norm_sym, "duration")
+        )
         has_sev_or_temp = bool(
             case.measured_temperature
             or (primary_rec and (primary_rec.severity or primary_rec.measured_value))
             or (case.severity and case.severity.value)
+            or "measured_temperature" in declined
+            or "severity" in declined
+            or case.is_question_already_asked("measured_temperature", norm_sym, "measured_temperature")
+            or case.is_question_already_asked("severity", norm_sym, "severity")
         )
         known_other_symptoms = [
             k for k, v in case.symptoms.items() if k != norm_sym and (v.status in ("present", "absent"))
@@ -123,6 +139,7 @@ class QuestionPlanner:
             len(known_other_symptoms) > 0
             or case.denied_symptoms
             or case.associated_symptoms
+            or "associated_symptoms" in declined
             or case.is_question_already_asked("associated_symptoms", norm_sym, "associated_symptoms")
         )
 
@@ -152,6 +169,12 @@ class QuestionPlanner:
 
         # Try dynamic LLM question first for natural tailored phrasing
         dynamic_q = cls._generate_dynamic_question(case, norm_sym, missing_parts)
+        if dynamic_q:
+            dq_lower = dynamic_q.lower()
+            if has_dur and any(p in dq_lower for p in ("how many days", "since when", "has it lasted", "fever lasted", "started")):
+                dynamic_q = None
+            elif has_sev_or_temp and any(p in dq_lower for p in ("thermometer", "measured your temperature", "checked your temperature")):
+                dynamic_q = None
 
         # Determine primary missing category so deterministic parser handles reply accurately
         if not has_dur:
@@ -172,8 +195,7 @@ class QuestionPlanner:
         else:
             category = "associated_symptoms"
             target_field = "associated_symptoms"
-            hint = SYMPTOM_DISCRIMINATORS.get(norm_sym, "any other discomfort or symptoms")
-            fallback_q = f"Are you experiencing any other symptoms alongside your {norm_sym} ({hint})?"
+            fallback_q = f"Are you experiencing any other symptoms alongside your {norm_sym}, such as pain behind the eyes, yellow eyes, body aches, cough, sore throat, or stomach upset?"
 
         return ClinicalGapResult(
             is_complete=False,

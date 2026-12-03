@@ -154,6 +154,7 @@ class PatientCase(BaseModel):
     pregnancy_status: FactProvenance = Field(default_factory=FactProvenance)
     age_group: FactProvenance = Field(default_factory=FactProvenance)
     relevant_context: Optional[str] = None
+    semantic_keywords: List[str] = Field(default_factory=list)
     encounter_summary: Optional[str] = None
     safety_outcomes: List[Dict[str, Any]] = Field(default_factory=list)
     intake_status: str = "in_progress"  # in_progress, complete, emergency
