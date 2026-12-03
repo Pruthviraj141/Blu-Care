@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Activity, History, MapPin, SunMoon } from 'lucide-react';
 import { workflowSteps, coreIntelligence } from '../../constants/index.js';
 import '../styles/care-guide.css';
@@ -5,8 +6,22 @@ import '../styles/care-guide.css';
 const symbols = [Activity, MapPin, History, SunMoon];
 
 export default function Cocktails() {
+  const guide = useRef(null);
+
+  useEffect(() => {
+    if (!window.IntersectionObserver) return;
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        entry.target.classList.toggle('care-in-view', entry.isIntersecting);
+      }
+    }, { rootMargin: '0px 0px -6% 0px' });
+
+    guide.current.querySelectorAll('li, .care-arrow, .care-trace').forEach(item => observer.observe(item));
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <section id="cocktails" className="care-guide" aria-labelledby="care-guide-title">
+    <section ref={guide} id="cocktails" className="care-guide" aria-labelledby="care-guide-title">
       <div className="care-spread">
         <div>
           <h2 id="care-guide-title">How BluCare+<br /><em>checks your health.</em></h2>
@@ -17,7 +32,7 @@ export default function Cocktails() {
                 <div><h3>{name}</h3><p>{detail}</p></div>
                 {index < workflowSteps.length - 1 && (
                   <svg className="care-arrow" viewBox="0 0 28 34" fill="none" aria-hidden="true">
-                    <path d="M19 2C5 10 5 21 18 29m-9-1 10 2-2-10" />
+                    <path pathLength="1" d="M19 2C5 10 5 21 18 29m-9-1 10 2-2-10" />
                   </svg>
                 )}
               </li>
