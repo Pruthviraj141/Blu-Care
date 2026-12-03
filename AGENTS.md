@@ -17,19 +17,18 @@
 - For small changes, implement directly and run targeted checks. For complex RAG, security, authentication, or medical safety changes, trace affected flows and thoroughly test regressions, failure paths, and applicable safety and isolation guarantees. Preserve required CI/CD checks and deployment safeguards at every scope.
 - Report blockers immediately. Retry only when new evidence or a changed condition gives a reason to expect a different result. Finish when the requested work and applicable checks are complete. Keep the final report brief.
 
-## Development and pull request workflow
+## Routine development workflow
 
-1. Fetch the latest `origin/cloud-development` for every development task. Verify its commit and start a dedicated feature branch from that revision. Preserve existing work by using a separate worktree or checkout when necessary.
-2. Read the relevant project skills below and use the MCP tools that support the task. Use the GitHub integration for repository and PR checks, and use isolated Playwright with synthetic data for local browser testing.
-3. Implement the requested scope and run relevant tests, builds, and smoke checks. Report failures, baseline issues, and checks that could not run. On EC2 the backend test command is `venv/bin/pytest`. In other workspaces, use a local environment compatible with the project pins.
-4. For routine changes, the owner authorizes automatic commits, feature-branch pushes, PR creation, and merging through a PR targeting `cloud-development`. For medical safety, authentication, security, destructive database changes, or deployment infrastructure, obtain the owner's explicit approval for the specific change before proceeding. This also applies to mixed-scope tasks.
-5. Push the tested feature branch and open its PR. Enable GitHub auto-merge only after confirming that the target branch enforces required checks and that all required checks pass for the current PR revision. Honor review requirements and explicit approval gates. Never bypass a failed test or use an administrator override. If checks are missing, failing, or unverifiable, leave the PR open and report the blocker.
-6. After merge, identify the resulting `cloud-development` SHA. Verify that the automatic EC2 deployment completed for that SHA using the running release revision or a trusted deployment record produced after activation. HTTP health alone cannot establish the deployed commit. Report pending, failed, or unverifiable deployment accurately.
-7. Every task report must include changes implemented, test results, the GitHub PR URL, deployment status, and the live testing URL. End the report with [the live application URL](https://blucare.65-0-74-235.sslip.io).
+1. Fetch and synchronize with the latest `origin/cloud-development`. Preserve unpublished commits and working-tree changes. Use a separate worktree only when necessary.
+2. Implement the requested change using relevant skills and tools. Obtain the owner's explicit approval before critical medical safety, authentication, security, destructive database, or deployment infrastructure changes.
+3. Run the relevant tests and builds. Resolve failures and respect required CI and branch protections.
+4. The owner authorizes routine commits and direct, fast-forward pushes to `cloud-development` without repeated approval, a feature branch, or a PR. If GitHub or Codex restricts the push, report the restriction promptly and stop retrying.
+5. Verify automatic EC2 deployment against the pushed SHA using the running release revision or a trusted deployment record after activation. Report any missing evidence.
+6. Briefly report the change, tests, pushed revision, and deployment status. End with the [live testing URL](https://blucare.65-0-74-235.sslip.io).
 
 ## Git and EC2 boundaries
 
-- Never push directly to `cloud-development` or modify `main`, `master`, or `ImprovedRag`. Never force-push or discard uncommitted changes.
+- Never force-push, overwrite unpublished work, or modify `main`, `master`, or `ImprovedRag`.
 - Keep credentials and local data out of history, including `.env`, `frontend/.env.local`, private keys, SQLite files, and `qdrant_local_store/`.
 - Use `DEPLOYMENT.md` for EC2 service details. Run EC2 management scripts only in the authorized EC2 context. Preserve Antigravity installation, authentication, and Remote Control.
 - If the automatic release fails or cannot be verified, report the blocker and any available deployment evidence. A manual restart does not establish that the automatic release succeeded.
