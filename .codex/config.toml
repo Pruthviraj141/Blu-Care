@@ -1,0 +1,13 @@
+[mcp_servers.playwright]
+command = "npm"
+args = [
+  "exec", "--yes", "--ignore-scripts", "--package=@playwright/mcp@0.0.86", "--",
+  "playwright-mcp", "--headless", "--isolated", "--no-webmcp",
+  "--executable-path", "/usr/bin/chromium",
+  "--allowed-origins", "http://localhost:3000;http://127.0.0.1:3000;http://localhost:5173;http://127.0.0.1:5173",
+]
+startup_timeout_sec = 60
+enabled_tools = [
+  "browser_navigate", "browser_snapshot", "browser_resize", "browser_click",
+  "browser_type", "browser_press_key", "browser_take_screenshot", "browser_close",
+]

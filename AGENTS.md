@@ -1,4 +1,4 @@
-# BluCare+ EC2 Remote Development Instructions (`AGENTS.md`)
+# BluCare+ Development Instructions (`AGENTS.md`)
 
 ## Environment Overview
 - **Project directory**: `/home/ubuntu/projects/blucare`
@@ -9,16 +9,36 @@
 - **Reverse proxy**: Nginx on ports 80/443 with Let's Encrypt TLS (`certbot.timer` auto-renewal) serving `frontend/dist/` and proxying `/api/`, `/session/`, and `/health` to `127.0.0.1:8000`
 - **Antigravity Remote Control**: Running on this host; do NOT stop, reset, or log out `agy`.
 
-## Mandatory Git Rules
-1. **Exclusive branch**: All cloud development on this EC2 instance MUST happen on `cloud-development`.
-2. **Never push to protected branches**: NEVER push to `main`, `master`, or `ImprovedRag`. A repository-local `.git/hooks/pre-push` hook enforces this.
-3. **No automatic commits or pushes**: NEVER commit or push changes unless the user explicitly instructs you to do so.
-4. **Before pushing** (when explicitly requested): Show the changed files, commit hash/message, and destination branch (`cloud-development`).
-5. **No force-push, no auto-merge, no discarding uncommitted changes**.
-6. **Never commit secrets**: NEVER commit `.env`, `frontend/.env.local`, `*.pem`, `*.sqlite`, or `qdrant_local_store/`.
+## Development and pull request workflow
 
-## Development & Deployment Workflow
-- Make code changes in `/home/ubuntu/projects/blucare`.
-- Run backend tests with `venv/bin/pytest`.
-- Validate and redeploy changes with `./scripts/deploy.sh` (preserves Nginx & Let's Encrypt HTTPS configuration).
-- Check status with `./scripts/status.sh` and logs with `./scripts/logs.sh`.
+1. Fetch the latest `origin/cloud-development` for every development task. Verify its commit and start a dedicated feature branch from that revision. Preserve existing work by using a separate worktree or checkout when necessary.
+2. Read the relevant project skills below and use the MCP tools that support the task. Use the GitHub integration for repository and PR checks, and use isolated Playwright with synthetic data for local browser testing.
+3. Implement the requested scope and run relevant tests, builds, and smoke checks. Report failures, baseline issues, and checks that could not run. On EC2 the backend test command is `venv/bin/pytest`. In other workspaces, use a local environment compatible with the project pins.
+4. Commit the verified changes and push only the dedicated feature branch. The project owner authorizes feature-branch commits, pushes, and PR creation for requested development tasks. Open the PR against `cloud-development` and share the URL for the owner to review and merge.
+5. After the owner approves and merges, resolve the exact resulting `cloud-development` commit. Verify that the automatic EC2 release completed for that SHA and corroborate it with the running release revision or a trusted deployment record produced after activation. A healthy HTTP response, a green test workflow, or the EC2 checkout's HEAD alone cannot establish the revision being served. If merge or deployment evidence is pending, report that status and continue verification when the owner confirms the merge or requests follow-up.
+6. Every task report must include changes implemented, test results, the GitHub PR URL, deployment status, and the live testing URL. End the report with [the live application URL](https://blucare.65-0-74-235.sslip.io).
+
+## Git and EC2 boundaries
+
+- Never push directly to `cloud-development` or modify `main`, `master`, or `ImprovedRag`. Never force-push, automatically merge, or discard uncommitted changes.
+- Keep credentials and local data out of history, including `.env`, `frontend/.env.local`, private keys, SQLite files, and `qdrant_local_store/`.
+- Use `DEPLOYMENT.md` for EC2 service details. Run EC2 management scripts only in the authorized EC2 context. Preserve Antigravity installation, authentication, and Remote Control.
+- If the automatic release fails or cannot be verified, report the blocker and any available deployment evidence. A manual restart does not establish that the automatic release succeeded.
+
+## Project skills
+
+Codex discovers skills under `.agents/skills/`. Read the matching `SKILL.md` before making changes. Combine relevant skills for work that crosses boundaries.
+
+| Task | Skill under `.agents/skills/` |
+| --- | --- |
+| Retrieval, context prompts, Qdrant, embeddings, query rewriting, reranking, provenance | `blucare-rag` |
+| Emergency routing, clinical guardrails, groundedness, offline evaluation | `blucare-safety-evals` |
+| Python, FastAPI, Clerk, LangChain, LangGraph, SQLAlchemy, session memory | `blucare-backend`, `fastapi` for compatible FastAPI patterns |
+| React, Vite, mobile UX, accessibility, browser testing | `blucare-frontend` |
+| Dependency review, GitHub, CI, Docker, EC2 | `blucare-delivery` |
+
+Use existing upstream skills where the project skills call them out. Check examples against the pinned stack and use local synthetic data by default. Keep the existing Antigravity skills and setup in place.
+
+## Development tools
+
+Use official documentation for version-sensitive API guidance and the connected GitHub integration for repository metadata. Use Playwright MCP with isolated browser state for local UI checks with synthetic data. Keep production sessions, credentials and patient information out of MCP workflows and generated artifacts.
