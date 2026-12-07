@@ -1,13 +1,12 @@
 # Environment
 .env
-
 # Python
 __pycache__/
 *.pyc
 .pytest_cache/
 .venv/
 venv/
-
+*.pem
 # Node
 node_modules/
 **/node_modules/
