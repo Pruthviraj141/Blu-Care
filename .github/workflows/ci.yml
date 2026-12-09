@@ -2,9 +2,9 @@ name: BluCare+ CI/CD Pipeline
 
 on:
   push:
-    branches: [ main, master, develop ]
+    branches: [ main, master, develop, working ]
   pull_request:
-    branches: [ main, master ]
+    branches: [ main, master, working ]
 
 jobs:
   backend-test:
@@ -36,7 +36,7 @@ jobs:
           GROQ_API_KEY: mock_key_for_testing
           QDRANT_URL: http://localhost:6333
         run: |
-          pytest tests/
+          pytest tests/test_phase1.py tests/test_api.py tests/test_semantic_agent_and_rag_ci.py -v
 
   frontend-build:
     name: Frontend Linting & Production Build

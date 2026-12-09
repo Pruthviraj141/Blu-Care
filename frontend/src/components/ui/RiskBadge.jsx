@@ -4,68 +4,53 @@ import { cn } from '../../utils/cn';
 
 const RiskBadge = ({ level = 'not_assessed', confidence, className = '' }) => {
   const normalizedLevel = (level || 'not_assessed').toLowerCase();
-  if (normalizedLevel === 'not_assessed') {
+  if (
+    normalizedLevel === 'not_assessed' ||
+    normalizedLevel === 'low' ||
+    normalizedLevel === 'routine' ||
+    normalizedLevel === 'self_care'
+  ) {
     return null;
   }
 
   const config = {
-    low: {
-      bg: 'bg-[var(--severity-routine)]/15',
-      border: 'border-[var(--severity-routine)]/30',
-      text: 'text-[var(--severity-routine)]',
-      label: 'LOW RISK · ROUTINE',
-      dot: 'bg-[var(--severity-routine)]',
-    },
-    routine: {
-      bg: 'bg-[var(--severity-routine)]/15',
-      border: 'border-[var(--severity-routine)]/30',
-      text: 'text-[var(--severity-routine)]',
-      label: 'ROUTINE CARE',
-      dot: 'bg-[var(--severity-routine)]',
-    },
-    self_care: {
-      bg: 'bg-[var(--severity-selfcare)]/15',
-      border: 'border-[var(--severity-selfcare)]/30',
-      text: 'text-[var(--severity-selfcare)]',
-      label: 'SELF CARE / MONITOR',
-      dot: 'bg-[var(--severity-selfcare)]',
-    },
     medium: {
-      bg: 'bg-[var(--severity-urgent)]/15',
+      bg: 'bg-[var(--severity-urgent)]/12',
       border: 'border-[var(--severity-urgent)]/30',
       text: 'text-[var(--severity-urgent)]',
-      label: 'MEDIUM RISK · URGENT',
+      label: 'Prompt Evaluation',
       dot: 'bg-[var(--severity-urgent)]',
     },
     urgent: {
-      bg: 'bg-[var(--severity-urgent)]/15',
+      bg: 'bg-[var(--severity-urgent)]/12',
       border: 'border-[var(--severity-urgent)]/30',
       text: 'text-[var(--severity-urgent)]',
-      label: 'URGENT · 24H EVALUATION',
+      label: 'Urgent · Within 24h',
       dot: 'bg-[var(--severity-urgent)]',
     },
     high: {
-      bg: 'bg-[var(--severity-emergency)]/15',
+      bg: 'bg-[var(--severity-emergency)]/12',
       border: 'border-[var(--severity-emergency)]/30',
       text: 'text-[var(--severity-emergency)]',
-      label: 'HIGH RISK · IMMEDIATE CARE',
+      label: 'Immediate Care',
       dot: 'bg-[var(--severity-emergency)] animate-pulse',
     },
     emergency: {
-      bg: 'bg-[var(--severity-emergency)]/20',
-      border: 'border-[var(--severity-emergency)]/40',
+      bg: 'bg-[var(--severity-emergency)]/15',
+      border: 'border-[var(--severity-emergency)]/35',
       text: 'text-[var(--severity-emergency)]',
-      label: 'EMERGENCY · DIAL 108',
+      label: 'Emergency · Dial 108',
       dot: 'bg-[var(--severity-emergency)] animate-pulse',
     },
   };
 
-  const style = config[normalizedLevel] || config.low;
+  const style = config[normalizedLevel];
+  if (!style) return null;
 
   return (
     <div
       className={cn(
-        'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] border text-[11px] font-mono tracking-tight font-medium select-none shadow-sm',
+        'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-medium select-none',
         style.bg,
         style.border,
         style.text,

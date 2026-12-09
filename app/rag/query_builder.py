@@ -112,6 +112,9 @@ def build_medical_query(case: PatientCase, domain: Optional[str] = None) -> str:
         "rigors": "rigors (shaking chills, malaria)",
         "profuse sweating": "profuse sweating (malaria)",
         "one-sided throbbing headache": "one-sided throbbing headache (unilateral pulsating migraine photophobia)",
+        "light sensitivity": "light sensitivity (photophobia, migraine without aura)",
+        "scratchy throat": "scratchy throat (viral pharyngitis, common cold)",
+        "nasal congestion": "nasal congestion (blocked nose, viral pharyngitis, common cold)",
         "band-like non-throbbing headache": "band-like non-throbbing headache (dull tension-type headache)",
     }
 

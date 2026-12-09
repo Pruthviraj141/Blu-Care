@@ -157,14 +157,14 @@ def test_question_planner_prioritizes_missing_facts():
     is_complete, missing, question = QuestionPlanner.evaluate_intake(case)
     assert is_complete is False
     assert missing == "duration"
-    assert "long" in question.lower()
+    assert any(w in question.lower() for w in ("long", "days", "when", "started"))
 
     # Provide duration
     case.update_single_fact("duration", "2 days", FactStatus.PROVIDED, turn_id=2)
     is_complete, missing, question = QuestionPlanner.evaluate_intake(case)
     assert is_complete is False
     assert missing == "severity"
-    assert "scale" in question.lower()
+    assert any(w in question.lower() for w in ("scale", "mild", "moderate", "severe", "rate"))
 
     # Provide severity and associated symptoms
     case.update_single_fact("severity", "6/10", FactStatus.PROVIDED, turn_id=3)

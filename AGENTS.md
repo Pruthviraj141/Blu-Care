@@ -1,13 +1,17 @@
 # BluCare+ Development Instructions (`AGENTS.md`)
 
-## Environment Overview
-- **Project directory**: `/home/ubuntu/projects/blucare`
-- **Public HTTPS URL**: `https://blucare.65-0-74-235.sslip.io`
-- **Python virtualenv**: `/home/ubuntu/projects/blucare/venv` (Python 3.12)
-- **Frontend**: `/home/ubuntu/projects/blucare/frontend` (Node.js 22 + Vite, `VITE_API_BASE_URL=/`)
-- **Backend service**: `blucare-backend.service` (systemd, `127.0.0.1:8000`, 1 worker)
-- **Reverse proxy**: Nginx on ports 80/443 with Let's Encrypt TLS (`certbot.timer` auto-renewal) serving `frontend/dist/` and proxying `/api/`, `/session/`, and `/health` to `127.0.0.1:8000`
-- **Antigravity Remote Control**: Running on this host; do NOT stop, reset, or log out `agy`.
+## 1. Environment & Project Structure
+- **Repository**: `https://github.com/Pruthviraj141/Blu-Care`
+- **Shared Development Branch**: `cloud-development` (`main` is protected; never modify or push to `main`).
+- **Live HTTPS URL**: `https://blucare.65-0-74-235.sslip.io`
+- **Directory Layout**:
+  - `app/` — FastAPI backend (`app.main:app`), LangGraph workflow (`app/graph/build_graph.py`), RAG & Qdrant store (`app/rag/`), DB session/models (`app/db/`), triage & symptom services (`app/services/`), facility scraper (`app/facilities/`).
+  - `frontend/` — React 19 + Vite 6 + Tailwind CSS v4 (`VITE_API_BASE_URL=/`).
+  - `scripts/` — EC2 management & CI/CD control (`deploy.sh`, `cd_ctl.sh`, `start.sh`, `stop.sh`, `restart.sh`, `status.sh`, `logs.sh`).
+  - `tests/` & `evaluation/` — Backend tests (`pytest.ini`) and RAG evaluation scripts.
+- **Key Dependencies**:
+  - Backend: Python 3.12, FastAPI, LangGraph, `langchain-community==0.3.17`, `langchain-core==0.3.79`, `langsmith==0.3.45`, Qdrant (`BAAI/bge-small-en-v1.5`, `BAAI/bge-reranker-base`), SQLite/PostgreSQL, Clerk JWT auth.
+  - Frontend: Node.js 22, React 19.1, Vite 6.3, `lucide-react`, `motion`, `gsap`, `sonner`, `vaul`.
 
 ## Keep development focused
 
@@ -50,3 +54,10 @@ Use existing upstream skills where the project skills call them out. Check examp
 ## Development tools
 
 Use official documentation for version-sensitive API guidance and the connected GitHub integration for repository metadata. Use Playwright MCP with isolated browser state for local UI checks with synthetic data. Keep production sessions, credentials and patient information out of MCP workflows and generated artifacts.
+
+## EC2 Remote Control & CI/CD Notes
+- **Workspace**: `/home/ubuntu/projects/blucare` (never modified by automatic GitHub polling).
+- **Live EC2 preview & shared lock**: `./scripts/deploy.sh` acquires `/home/ubuntu/projects/blucare-cd/state/deploy.lock` and points `/home/ubuntu/projects/blucare-cd/current` to `/home/ubuntu/projects/blucare`. While active, automatic GitHub deployments log `DEFERRED` until `./scripts/cd_ctl.sh resume` is run.
+- **Deployment Root**: `/home/ubuntu/projects/blucare-cd/` (`repo/`, `releases/`, `current`, `previous`, `state/`).
+- **Automation**: `blucare-autodeploy.timer` polls `origin/cloud-development` every 30s (`blucare-autodeploy.service` -> `/home/ubuntu/projects/blucare-cd/auto_deploy.sh`).
+- **Management**: Use `./scripts/cd_ctl.sh {status|deploy|logs|pause|resume|retry|rollback|sync}` and `./scripts/status.sh`.

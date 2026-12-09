@@ -61,9 +61,9 @@ const About = () => {
   };
 
   return (
-    <section ref={sectionRef} id="about" className="py-16 md:py-24 overflow-hidden bg-bg-base">
-      <div className="mb-10 md:mb-14 px-5">
-        <div className="container mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+    <section ref={sectionRef} id="about" className="py-14 sm:py-16 lg:py-24 overflow-hidden bg-bg-base">
+      <div className="mb-10 md:mb-14 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
           <div className="lg:col-span-8 space-y-4">
             <motion.span
               initial={{ opacity: 0, y: 12 }}

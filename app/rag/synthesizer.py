@@ -413,6 +413,15 @@ class AyurvedicSynthesizer:
                 "patient_context": str(patient_profile),
                 "ayurvedic_evidence": context_text,
             })
+            result.dietary_and_lifestyle_care = [
+                item.strip() for item in (result.dietary_and_lifestyle_care or []) if isinstance(item, str) and item.strip()
+            ]
+            result.traditional_herbal_wellness = [
+                item.strip() for item in (result.traditional_herbal_wellness or []) if isinstance(item, str) and item.strip()
+            ]
+            result.safety_and_contraindications = [
+                item.strip() for item in (result.safety_and_contraindications or []) if isinstance(item, str) and item.strip()
+            ]
             if not result.condition_name or result.condition_name == "Ayurvedic Guidance":
                 result.condition_name = condition_name
             if not result.dietary_and_lifestyle_care and not result.traditional_herbal_wellness:

@@ -423,7 +423,9 @@ def intake_and_plan_node(state: WorkflowState) -> dict:
     # 6. Deterministic lookup + combined regex + SemanticSymptomAgent extraction
     answered = PatientLookupEngine.try_deterministic_answer(message, case, turn_id=turn_id)
     merged = PatientLookupEngine.inspect_and_merge_new_symptoms(message, case, turn_id=turn_id)
-    sem_merged = _apply_semantic_extraction(case, message, turn_id=turn_id)
+    # Skip extra LLM call on short deterministic replies ("3 days", "mild", "6/10", "no") already handled cleanly
+    is_short_deterministic = answered and len((message or "").split()) <= 4 and not merged
+    sem_merged = False if is_short_deterministic else _apply_semantic_extraction(case, message, turn_id=turn_id)
     merged = merged or sem_merged
     # Also extract duration/severity/temperature even when user answered an associated-symptoms or combined prompt
     if case.primary_symptom and case.primary_symptom.value:
@@ -804,15 +806,19 @@ def ayurvedic_guidance_node(state: WorkflowState) -> dict:
             source_ids=source_ids,
         )
 
+        diet_items = [x.strip() for x in (guidance.dietary_and_lifestyle_care or []) if isinstance(x, str) and x.strip()]
+        herb_items = [x.strip() for x in (guidance.traditional_herbal_wellness or []) if isinstance(x, str) and x.strip()]
+        safety_items = [x.strip() for x in (guidance.safety_and_contraindications or []) if isinstance(x, str) and x.strip()]
+
         reply_parts = [
             f"🌿 **Ayurvedic Care for {guidance.condition_name}** (*{guidance.traditional_classification}*)\n",
         ]
-        if guidance.dietary_and_lifestyle_care:
-            reply_parts.append("**Diet & Lifestyle:** " + " • ".join(guidance.dietary_and_lifestyle_care[:3]))
-        if guidance.traditional_herbal_wellness:
-            reply_parts.append("**Herbal Support:** " + " • ".join(guidance.traditional_herbal_wellness[:3]))
-        if guidance.safety_and_contraindications:
-            reply_parts.append("**⚠️ Contraindications & Precautions:** " + " • ".join(guidance.safety_and_contraindications[:2]))
+        if diet_items:
+            reply_parts.append("**Diet & Lifestyle:** " + " • ".join(diet_items[:3]))
+        if herb_items:
+            reply_parts.append("**Herbal Support:** " + " • ".join(herb_items[:3]))
+        if safety_items:
+            reply_parts.append("**⚠️ Contraindications & Precautions:** " + " • ".join(safety_items[:2]))
         if guidance.citations:
             reply_parts.append(f"**Sources:** {', '.join(guidance.citations)}")
         reply_parts.append(f"*{guidance.clinical_disclaimer}*")

@@ -4,11 +4,14 @@ import { motion } from 'motion/react';
 import { User, Stethoscope, Copy, Check, FileSearch } from 'lucide-react';
 import AssessmentCard from './AssessmentCard';
 import FacilityCardContainer from './FacilityCard';
+import AyurvedicGuidanceCard, { parseAyurvedicFromText } from './AyurvedicGuidanceCard';
+import ConditionComparisonCard, { parseComparisonFromText } from './ConditionComparisonCard';
 
 const ChatMessage = ({
   message,
   onExecuteAction,
   onOpenCitation,
+  onAskFollowUp,
   copiedMsgId,
   onCopyText,
   isLoadingAction = false,
@@ -27,6 +30,13 @@ const ChatMessage = ({
         message.text.includes('Verified Facilities (Ranked Nearest First)') ||
         message.text.includes('Directions](https://www.google.com/maps/dir')
       ))
+  );
+  const parsedAyu = !hasAssessment && !hasFacilities && !message.ayurvedic_guidance
+    ? parseAyurvedicFromText(message.text)
+    : null;
+  const hasAyurvedicGuidance = Boolean(message.ayurvedic_guidance || parsedAyu);
+  const hasComparisonTable = Boolean(
+    !isUser && !hasAssessment && !hasFacilities && !hasAyurvedicGuidance && parseComparisonFromText(message.text)
   );
 
   return (
@@ -73,6 +83,7 @@ const ChatMessage = ({
             timestamp={message.timestamp}
             actions={message.actions}
             onExecuteAction={onExecuteAction}
+            onAskFollowUp={onAskFollowUp}
             isLoading={isLoadingAction}
             activeActionId={activeActionId}
             ayurvedicGuidance={message.ayurvedic_guidance}
@@ -84,13 +95,35 @@ const ChatMessage = ({
             externalSearch={message.external_search || {}}
             fallbackText={message.text}
           />
+        ) : hasAyurvedicGuidance ? (
+          /* Branch 3: Structured Complementary Ayurvedic Care Card */
+          <AyurvedicGuidanceCard
+            guidance={message.ayurvedic_guidance || parsedAyu}
+            fallbackText={message.text}
+            sources={message.sources}
+            messageId={message.id}
+            copiedMsgId={copiedMsgId}
+            onCopyText={onCopyText}
+            onOpenCitation={onOpenCitation}
+            onAskFollowUp={onAskFollowUp}
+          />
+        ) : hasComparisonTable ? (
+          /* Branch 4: Structured Side-by-Side Condition Comparison Card */
+          <ConditionComparisonCard
+            text={message.text}
+            sources={message.sources}
+            messageId={message.id}
+            copiedMsgId={copiedMsgId}
+            onCopyText={onCopyText}
+            onOpenCitation={onOpenCitation}
+          />
         ) : (
-          /* Branch 3: Standard Conversational Bubble */
+          /* Branch 5: Standard Conversational Bubble */
           <div
-            className={`rounded-[16px] p-3.5 sm:p-4 text-xs sm:text-sm leading-relaxed t-card-lift ${
+            className={`rounded-2xl p-3.5 sm:p-4 text-xs sm:text-sm leading-relaxed t-card-lift ${
               isUser
-                ? 'bg-[var(--accent-primary)] text-white border border-[var(--accent-primary)] rounded-tr-none shadow-xs'
-                : 'bg-[var(--bot-bubble-bg)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-tl-none'
+                ? 'bg-[var(--accent-primary)] text-white border border-[var(--accent-primary)] rounded-tr-xs shadow-xs'
+                : 'bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-tl-xs shadow-xs'
             }`}
           >
             <div className={`prose max-w-none text-sm leading-relaxed font-normal break-words overflow-x-auto ${isUser ? 'text-white prose-invert' : 'text-[var(--text-primary)]'}`}>

@@ -1,17 +1,57 @@
 // constants/index.js - BluCare+ Platform Data & Showcases
 
 const workflowSteps = [
-  { name: "Describe your symptoms", detail: "Start with what you feel and when it began." },
-  { name: "Check for urgent signs", detail: "BluCare+ looks for signs that may need urgent attention." },
-  { name: "Explore possible causes", detail: "Medical references help put your symptoms in context." },
-  { name: "Review your next steps", detail: "Keep a summary of what to watch for and when to seek care." },
+	{
+		name: "Symptom Check",
+		country: "Step 1",
+		detail: "Initial Check",
+		price: "01",
+	},
+	{
+		name: "Risk Evaluation",
+		country: "Step 2",
+		detail: "Care Review",
+		price: "02",
+	},
+	{
+		name: "Condition Match",
+		country: "Step 3",
+		detail: "Medical Evidence",
+		price: "03",
+	},
+	{
+		name: "Health Summary",
+		country: "Step 4",
+		detail: "Clear Next Steps",
+		price: "04",
+	},
 ];
 
 const coreIntelligence = [
-  { name: "Urgent risk alerts", detail: "Recognize when a symptom needs prompt attention." },
-  { name: "Nearby care", detail: "Find hospitals and ambulance contact details." },
-  { name: "Health history", detail: "Revisit a previous conversation before your next appointment." },
-  { name: "Anytime check-ins", detail: "Start a symptom check whenever a concern comes up." },
+	{
+		name: "Urgent Risk Alerts",
+		country: "Safety",
+		detail: "Always Active",
+		price: "Live",
+	},
+	{
+		name: "Hospital & Ambulance Finder",
+		country: "GPS",
+		detail: "Nearby Care",
+		price: "SOS 108",
+	},
+	{
+		name: "Saved Health History",
+		country: "Private",
+		detail: "Encrypted",
+		price: "Protected",
+	},
+	{
+		name: "24/7 Care Support",
+		country: "India",
+		detail: "Always Ready",
+		price: "Active",
+	},
 ];
 
 const storeInfo = {

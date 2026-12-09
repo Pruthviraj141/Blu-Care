@@ -38,3 +38,12 @@ __MACOSX/
 
 # Logs
 *.log
+
+# AI Agent / Editor Tooling Artifacts
+.agent/
+.agents/
+.archify/
+.codex/
+transitions/
+skills.txt
+skills-lock.json

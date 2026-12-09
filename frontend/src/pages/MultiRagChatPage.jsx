@@ -43,6 +43,39 @@ import {
   FileText,
 } from 'lucide-react';
 
+const GREETING_RE = /^(hi+|hello+|hey+|helo+|hola|namaste|good\s+(morning|afternoon|evening)|yo|sup|ok|okay|thanks|thank\s+you)[!.\s]*$/i;
+const GENERIC_TITLE_RE = /^(new\s+consultation|medical\s+consultation|health\s+consultation)$/i;
+
+const isGenericOrGreetingTitle = (title) => {
+  const t = (title || '').trim();
+  return !t || GREETING_RE.test(t) || GENERIC_TITLE_RE.test(t);
+};
+
+const formatQueryTitle = (rawText) => {
+  const cleaned = (rawText || '').replace(/📎\s*\[Attached:[^\]]+\]/g, '').trim();
+  if (!cleaned || GREETING_RE.test(cleaned)) return null;
+  if (cleaned.length <= 38) return cleaned;
+  const cut = cleaned.slice(0, 38);
+  const lastSpace = cut.lastIndexOf(' ');
+  return (lastSpace > 18 ? cut.slice(0, lastSpace) : cut).trim() + '…';
+};
+
+const deriveSmartChatTitle = (msgs = []) => {
+  for (let i = msgs.length - 1; i >= 0; i -= 1) {
+    const condName = msgs[i]?.assessment?.possible_conditions?.[0]?.name;
+    if (condName && condName.trim()) {
+      return condName.trim();
+    }
+  }
+  for (let i = 0; i < msgs.length; i += 1) {
+    if (msgs[i]?.role === 'user') {
+      const candidate = formatQueryTitle(msgs[i].text);
+      if (candidate) return candidate;
+    }
+  }
+  return 'Medical Consultation';
+};
+
 const MultiRagChatPage = () => {
   const { sessionId } = useParams();
   const navigate = useNavigate();
@@ -110,9 +143,24 @@ const MultiRagChatPage = () => {
     if (sessionId) {
       const sess = getSessionById(sessionId);
       if (sess) {
-        setCurrentSession(sess);
-        setMessages(sess.messages || []);
-        setActiveSessionId(sess.id);
+        let resolvedSess = sess;
+        const msgs = sess.messages || [];
+        const smartTitle = deriveSmartChatTitle(msgs);
+        const hasConditionTitle = msgs.some((m) => m?.assessment?.possible_conditions?.[0]?.name);
+        if (
+          smartTitle &&
+          smartTitle !== sess.title &&
+          (isGenericOrGreetingTitle(sess.title) || (hasConditionTitle && sess.title !== smartTitle))
+        ) {
+          resolvedSess = updateSession(sess.id, { title: smartTitle }) || {
+            ...sess,
+            title: smartTitle,
+          };
+          window.dispatchEvent(new Event('blucare_sessions_updated'));
+        }
+        setCurrentSession(resolvedSess);
+        setMessages(msgs);
+        setActiveSessionId(resolvedSess.id);
       } else {
         const activeId = getActiveSessionId();
         navigate(`/app/chat/${activeId}`, { replace: true });
@@ -364,16 +412,18 @@ const MultiRagChatPage = () => {
 
     // Determine target active session or auto-create a new session
     let targetSess = currentSession;
+    const meaningfulTitle = formatQueryTitle(queryText);
     if (!targetSess) {
-      const derivedTitle = queryText.slice(0, 32) || 'Medical Consultation';
+      const derivedTitle = meaningfulTitle || 'Medical Consultation';
       targetSess = createSession(derivedTitle);
       setCurrentSession(targetSess);
       window.dispatchEvent(new Event('blucare_sessions_updated'));
       navigate(`/app/chat/${targetSess.id}`, { replace: true });
-    } else if (messages.length === 0 && queryText) {
-      // Auto-update initial session title from first prompt
-      const derivedTitle = queryText.slice(0, 36);
-      updateSession(targetSess.id, { title: derivedTitle });
+    } else if (meaningfulTitle && isGenericOrGreetingTitle(targetSess.title)) {
+      // Upgrade generic/greeting title (like "Hi") once user sends a real symptom/question
+      const updated = updateSession(targetSess.id, { title: meaningfulTitle });
+      if (updated) targetSess = updated;
+      setCurrentSession(targetSess);
       window.dispatchEvent(new Event('blucare_sessions_updated'));
     }
 
@@ -490,12 +540,20 @@ const MultiRagChatPage = () => {
         setStreamingText(null);
         const updatedMsgs = [...newMessages, botMessage];
         setMessages(updatedMsgs);
+        const smartTitle = deriveSmartChatTitle(updatedMsgs);
+        const topCondName = botMessage?.assessment?.possible_conditions?.[0]?.name;
+        const shouldUpdateTitle =
+          Boolean(topCondName) || isGenericOrGreetingTitle(targetSess.title);
         const finalSess = updateSession(targetSess.id, {
           messages: updatedMsgs,
           threadId: activeThreadId,
+          ...(shouldUpdateTitle ? { title: smartTitle } : {}),
         });
         if (finalSess) {
           setCurrentSession(finalSess);
+        }
+        if (shouldUpdateTitle) {
+          window.dispatchEvent(new Event('blucare_sessions_updated'));
         }
       };
 
@@ -762,6 +820,7 @@ const MultiRagChatPage = () => {
                   index={idx}
                   message={msg}
                   onExecuteAction={handleExecuteAction}
+                  onAskFollowUp={(prompt) => handleSendMessage(prompt)}
                   onOpenCitation={(src) => {
                     setSelectedCitation(src);
                     setShowCitationDrawer(true);
@@ -929,7 +988,7 @@ const MultiRagChatPage = () => {
                 e.preventDefault();
                 handleSendMessage();
               }}
-              className="chat-composer-pill relative flex items-end gap-1.5 sm:gap-2 bg-[var(--bg-surface)] border border-[var(--border-strong)] focus-within:border-[var(--clinical-teal)] rounded-[24px] p-2 sm:p-2.5 transition-all duration-200"
+              className="chat-composer-pill relative flex items-end gap-1.5 sm:gap-2 bg-[var(--bg-surface)] border border-[var(--border-strong)] focus-within:border-[var(--clinical-teal)] focus-within:ring-2 focus-within:ring-[var(--clinical-teal)]/15 shadow-sm rounded-[24px] p-2 sm:p-2.5 transition-all duration-200"
             >
               {/* Paperclip File Upload Trigger */}
               <button

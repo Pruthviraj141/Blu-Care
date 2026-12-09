@@ -1,5 +1,5 @@
 import logging
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, Tuple
 from pydantic import BaseModel
 
 from app.core.llm import get_llm
@@ -191,7 +191,7 @@ class QuestionPlanner:
             if "fever" in norm_sym:
                 fallback_q = "Is your fever mild, moderate, or high (have you checked with a thermometer), and do you have any body ache, chills, cough, or rash?"
             else:
-                fallback_q = f"Would you describe your {norm_sym} as mild, moderate, or severe, and have you noticed any other symptoms?"
+                fallback_q = f"Would you rate your {norm_sym} as mild, moderate, or severe (on a scale of 1 to 10), and have you noticed any other symptoms?"
         else:
             category = "associated_symptoms"
             target_field = "associated_symptoms"
@@ -206,3 +206,9 @@ class QuestionPlanner:
             target_symptom=norm_sym,
             target_field=target_field,
         )
+
+    @classmethod
+    def evaluate_intake(cls, case: PatientCase) -> Tuple[bool, Optional[str], Optional[str]]:
+        """Legacy compatibility wrapper returning (is_complete, missing_area, next_question)."""
+        gap = cls.evaluate_clinical_gap(case)
+        return gap.is_complete, gap.missing_area, gap.next_question

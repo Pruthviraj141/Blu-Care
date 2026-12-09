@@ -5,7 +5,7 @@ and report generation.
 """
 
 import pytest
-import pandas as pd
+pd = pytest.importorskip("pandas")
 from pathlib import Path
 
 from evaluation.config import DATASET_PATH, eval_config

@@ -1,7 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+CD_ROOT="/home/ubuntu/projects/blucare-cd"
+LOCK_FILE="$CD_ROOT/state/deploy.lock"
 cd "$ROOT_DIR"
+
+if [ -d "$CD_ROOT/state" ]; then
+  exec 9>"$LOCK_FILE"
+  if ! flock -n 9; then
+    echo "Waiting for active deployment lock ($LOCK_FILE)..."
+    flock 9
+  fi
+fi
 
 echo "[1/4] Validating Python backend import..."
 "$ROOT_DIR/venv/bin/python" -c "from app.main import app; print('Backend import OK')"
@@ -12,6 +22,9 @@ npm run build
 chmod -R a+rX "$ROOT_DIR/frontend/dist"
 
 echo "[3/4] Validating Nginx configuration (preserving HTTPS)..."
+if [ -d "$CD_ROOT" ]; then
+  ln -sfn "$ROOT_DIR" "$CD_ROOT/current"
+fi
 sudo nginx -t
 
 echo "[4/4] Restarting services and verifying HTTPS health..."
