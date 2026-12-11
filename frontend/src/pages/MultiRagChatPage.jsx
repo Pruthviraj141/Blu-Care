@@ -41,7 +41,94 @@ import {
   Check,
   AlertCircle,
   FileText,
+  Activity,
 } from 'lucide-react';
+
+const getLatestClinicalNotes = (messages = []) => {
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    const facts = messages[i]?.symptom_facts;
+    if (facts && (Object.keys(facts.symptoms || {}).length > 0 || (facts.denied_symptoms || []).length > 0)) {
+      const present = Object.entries(facts.symptoms || {})
+        .filter(([, data]) => data?.status === 'present' || (!data?.status && data?.name))
+        .map(([key, data]) => {
+          const name = data?.name || key;
+          const detail = [data?.severity, data?.duration].filter(Boolean).join(' · ');
+          return { key, label: detail ? `${name} (${detail})` : name, kind: 'present' };
+        });
+      const denied = (facts.denied_symptoms || [])
+        .map((d) => (typeof d === 'string' ? d : d?.name || d?.symptom || ''))
+        .filter(Boolean)
+        .slice(0, 3)
+        .map((d, idx) => ({ key: `denied-${idx}-${d}`, label: `No ${d}`, kind: 'denied' }));
+      const items = [...present, ...denied];
+      if (items.length > 0) return items;
+    }
+  }
+  return [];
+};
+
+const getContextualQuickReplies = (messages = [], isLoading = false) => {
+  if (isLoading || !messages || messages.length === 0) return [];
+  const lastMsg = messages[messages.length - 1];
+  if (!lastMsg || lastMsg.role !== 'bot' || lastMsg.is_complete) return [];
+  const q = (lastMsg.text || '').toLowerCase();
+  if (!q) return [];
+
+  if (q.includes('thermometer') || q.includes('temperature') || q.includes('reading') || q.includes('checked')) {
+    return ['Not measured', 'Mild fever', 'Moderate', 'High (102°F+)'];
+  }
+  if (q.includes('mild') || q.includes('moderate') || q.includes('severe') || q.includes('scale') || q.includes('rate')) {
+    return ['Mild', 'Moderate', 'Severe'];
+  }
+  if (q.includes('how many days') || q.includes('how long') || q.includes('since when') || q.includes('started')) {
+    return ['Today', '1–2 days', '3–5 days', 'Over a week'];
+  }
+  if (q.includes('other symptoms') || q.includes('alongside') || q.includes('noticed any')) {
+    return ['No other symptoms', 'Body ache', 'Chills', 'Cough', 'Nausea'];
+  }
+  return ['No other symptoms', 'Mild', 'Moderate'];
+};
+
+const CitationDetailsBody = ({ citation }) => (
+  <div className="space-y-3 text-xs">
+    <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-[var(--text-muted)] font-mono tabular-nums text-[10.5px] px-2 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
+          {citation?.id || citation?.ref_id || 'DOC-REF'}
+        </span>
+        {typeof citation?.score === 'number' && citation.score > 0 && (
+          <span className="text-[10.5px] font-mono tabular-nums font-semibold text-[var(--clinical-teal)]">
+            {Math.round(citation.score * 100)}% match
+          </span>
+        )}
+      </div>
+      <p className="font-semibold text-[var(--text-primary)] text-sm leading-snug">
+        {citation?.title || 'Clinical Guideline Reference'}
+      </p>
+      {citation?.tag && (
+        <p className="text-[var(--text-muted)] text-[11px]">Publisher: {citation.tag}</p>
+      )}
+      {citation?.snippet && (
+        <p className="text-[var(--text-secondary)] pt-1.5 border-t border-[var(--border-subtle)] leading-relaxed">
+          &ldquo;{citation.snippet}&rdquo;
+        </p>
+      )}
+    </div>
+
+    {citation?.url ? (
+      <a
+        href={citation.url}
+        target="_blank"
+        rel="noreferrer"
+        className="inline-flex items-center gap-1.5 text-[var(--clinical-teal)] font-medium hover:underline text-xs pt-0.5"
+      >
+        View Official Guideline Source <ExternalLink size={12} />
+      </a>
+    ) : (
+      <p className="text-[var(--text-muted)] text-[11px] pt-0.5">Indexed in verified BluCare+ clinical knowledge base.</p>
+    )}
+  </div>
+);
 
 const GREETING_RE = /^(hi+|hello+|hey+|helo+|hola|namaste|good\s+(morning|afternoon|evening)|yo|sup|ok|okay|thanks|thank\s+you)[!.\s]*$/i;
 const GENERIC_TITLE_RE = /^(new\s+consultation|medical\s+consultation|health\s+consultation)$/i;
@@ -720,6 +807,34 @@ const MultiRagChatPage = () => {
       <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch overflow-hidden pt-2">
         {/* Messages Feed Column */}
         <div className={showCitationDrawer ? 'lg:col-span-8 flex flex-col h-full min-h-0 overflow-hidden' : 'lg:col-span-12 flex flex-col h-full min-h-0 overflow-hidden'}>
+          {/* Live Clinical Memory Strip (compact, single-line across mobile & desktop) */}
+          {(() => {
+            const notes = getLatestClinicalNotes(messages);
+            if (notes.length === 0) return null;
+            return (
+              <div className="shrink-0 mb-2 px-3 py-1.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center gap-2 overflow-x-auto no-scrollbar">
+                <span className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-[var(--clinical-teal)] shrink-0">
+                  <Activity size={12} />
+                  Noted
+                </span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {notes.map((item) => (
+                    <span
+                      key={item.key}
+                      className={`text-[11px] px-2 py-0.5 rounded-md border whitespace-nowrap capitalize ${
+                        item.kind === 'denied'
+                          ? 'bg-[var(--bg-subtle)] border-[var(--border-subtle)] text-[var(--text-muted)]'
+                          : 'bg-[var(--clinical-teal)]/10 border-[var(--clinical-teal)]/25 text-[var(--text-primary)] font-medium'
+                      }`}
+                    >
+                      {item.label}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
+
           {/* Scrollable Conversation Stream */}
           <div
             ref={chatContainerRef}
@@ -982,6 +1097,26 @@ const MultiRagChatPage = () => {
               </motion.div>
             )}
 
+            {/* Smart 1-Tap Contextual Quick-Reply Chips During Intake */}
+            {(() => {
+              const quickReplies = getContextualQuickReplies(messages, isLoading);
+              if (quickReplies.length === 0) return null;
+              return (
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-2 px-0.5 no-scrollbar sm:flex-wrap">
+                  {quickReplies.map((reply) => (
+                    <button
+                      key={reply}
+                      type="button"
+                      onClick={() => handleSendMessage(reply)}
+                      className="min-h-[34px] px-3 py-1 rounded-full bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--clinical-teal)]/50 text-xs font-medium text-[var(--text-primary)] whitespace-nowrap shrink-0 transition-all duration-150 active:scale-[0.97] cursor-pointer shadow-2xs"
+                    >
+                      {reply}
+                    </button>
+                  ))}
+                </div>
+              );
+            })()}
+
             {/* Composer Input Box Form (Gemini / ChatGPT Pill Style) */}
             <form
               onSubmit={(e) => {
@@ -1063,33 +1198,7 @@ const MultiRagChatPage = () => {
                 </button>
               </div>
 
-              <div className="space-y-3 text-xs">
-                <div className="p-3.5 rounded-[8px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-1.5">
-                  <p className="font-semibold text-[var(--clinical-teal)]">{selectedCitation?.title || 'Clinical Guideline Reference'}</p>
-                  <p className="text-[var(--text-muted)] font-mono text-[10px]">Reference ID: {selectedCitation?.id || selectedCitation?.ref_id || 'DOC-REF'}</p>
-                  {selectedCitation?.tag && (
-                    <p className="text-[var(--text-muted)] text-[11px]">Publisher: {selectedCitation.tag}</p>
-                  )}
-                  {selectedCitation?.snippet && (
-                    <p className="text-[var(--text-secondary)] mt-2 leading-relaxed">
-                      "{selectedCitation.snippet}"
-                    </p>
-                  )}
-                </div>
-
-                {selectedCitation?.url ? (
-                  <a
-                    href={selectedCitation.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 text-[var(--clinical-teal)] hover:underline text-xs pt-1"
-                  >
-                    View Guideline Source <ExternalLink size={12} />
-                  </a>
-                ) : (
-                  <p className="text-[var(--text-muted)] text-[11px] pt-1">Indexed in verified medical knowledge base.</p>
-                )}
-              </div>
+              <CitationDetailsBody citation={selectedCitation} />
             </div>
           </div>
         )}
@@ -1111,32 +1220,7 @@ const MultiRagChatPage = () => {
                   Close
                 </button>
               </div>
-              <div className="space-y-3 text-xs">
-                <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-1.5">
-                  <p className="font-semibold text-[var(--clinical-teal)]">{selectedCitation?.title || 'Clinical Guideline Reference'}</p>
-                  <p className="text-[var(--text-muted)] font-mono text-[10px]">Reference ID: {selectedCitation?.id || selectedCitation?.ref_id || 'DOC-REF'}</p>
-                  {selectedCitation?.tag && (
-                    <p className="text-[var(--text-muted)] text-[11px]">Publisher: {selectedCitation.tag}</p>
-                  )}
-                  {selectedCitation?.snippet && (
-                    <p className="text-[var(--text-secondary)] mt-2 leading-relaxed">
-                      "{selectedCitation.snippet}"
-                    </p>
-                  )}
-                </div>
-                {selectedCitation?.url ? (
-                  <a
-                    href={selectedCitation.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 text-[var(--clinical-teal)] hover:underline text-xs pt-1"
-                  >
-                    View Guideline Source <ExternalLink size={12} />
-                  </a>
-                ) : (
-                  <p className="text-[var(--text-muted)] text-[11px] pt-1">Indexed in verified medical knowledge base.</p>
-                )}
-              </div>
+              <CitationDetailsBody citation={selectedCitation} />
             </Drawer.Content>
           </Drawer.Portal>
         </Drawer.Root>

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import {
   Building2,
@@ -208,8 +208,8 @@ export const SingleFacilityCard = ({ facility, rank = 1 }) => {
 
         {/* Prominent Distance Display */}
         {formattedDist && (
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--clinical-teal)]/10 border border-[var(--clinical-teal)]/30 text-[var(--clinical-teal)] font-mono font-bold text-xs shrink-0">
-            <Compass size={13} className="text-[var(--clinical-teal)] animate-spin-slow" />
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--clinical-teal)]/10 border border-[var(--clinical-teal)]/30 text-[var(--clinical-teal)] font-mono tabular-nums font-bold text-xs shrink-0">
+            <Compass size={13} className="text-[var(--clinical-teal)]" />
             <span>~{formattedDist} away</span>
           </div>
         )}
@@ -250,15 +250,15 @@ export const SingleFacilityCard = ({ facility, rank = 1 }) => {
           </div>
 
           {/* Quick Action Buttons */}
-          <div className="flex items-center gap-2 shrink-0 pt-1 sm:pt-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0 pt-1 sm:pt-0">
             {directionsUrl && (
               <a
                 href={directionsUrl}
                 target="_blank"
                 rel="noreferrer"
-                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg font-bold text-xs transition-all shadow-sm focus-visible:outline-2 ${
+                className={`inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-lg font-bold text-xs transition-all duration-150 active:scale-[0.98] shadow-sm focus-visible:outline-2 ${
                   isFirst
-                    ? 'bg-[var(--clinical-teal)] text-slate-950 hover:opacity-95 ring-2 ring-[var(--clinical-teal)]/40 hover:scale-102'
+                    ? 'bg-[var(--clinical-teal)] text-slate-950 hover:opacity-95 ring-2 ring-[var(--clinical-teal)]/35'
                     : 'bg-[var(--clinical-teal)] text-slate-950 hover:opacity-90'
                 }`}
                 title="Open Turn-by-Turn GPS Navigation"
@@ -271,11 +271,11 @@ export const SingleFacilityCard = ({ facility, rank = 1 }) => {
             {phone && (
               <a
                 href={`tel:${phone}`}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-subtle)] text-[var(--text-primary)] border border-[var(--border-subtle)] hover:border-[var(--clinical-teal)] font-medium text-xs transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-subtle)] text-[var(--text-primary)] border border-[var(--border-subtle)] hover:border-[var(--clinical-teal)] font-medium text-xs transition-all duration-150 active:scale-[0.98]"
                 title={`Call ${name}`}
               >
                 <Phone size={12} className="text-[var(--clinical-teal)]" />
-                <span className="hidden sm:inline">Call</span>
+                <span>Call</span>
               </a>
             )}
 
@@ -284,7 +284,7 @@ export const SingleFacilityCard = ({ facility, rank = 1 }) => {
                 href={googleMapsUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)] text-xs transition-colors"
+                className="inline-flex items-center justify-center min-h-[38px] px-2.5 py-1.5 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)] text-xs transition-all duration-150 active:scale-[0.98]"
                 title="View Full Listing on Google Maps"
               >
                 <ExternalLink size={12} />
@@ -324,11 +324,78 @@ export const SingleFacilityCard = ({ facility, rank = 1 }) => {
   );
 };
 
+export const isWithin2Km = (fac) => {
+  if (!fac) return false;
+  if (typeof fac.distance_meters === 'number') return fac.distance_meters <= 2000;
+  const distStr = String(fac.distance_formatted || '').toLowerCase();
+  const mMatch = distStr.match(/([0-9.]+)\s*m\b/);
+  if (mMatch) return parseFloat(mMatch[1]) <= 2000;
+  const kmMatch = distStr.match(/([0-9.]+)\s*km\b/);
+  if (kmMatch) return parseFloat(kmMatch[1]) <= 2.0;
+  return false;
+};
+
+export const filterFacilities = (list = [], filterKey = 'all') => {
+  if (filterKey === 'hospital') {
+    return list.filter((f) => (f.category || '').toLowerCase().includes('hospital'));
+  }
+  if (filterKey === 'clinic') {
+    return list.filter(
+      (f) =>
+        (f.category || '').toLowerCase().includes('clinic') ||
+        (f.category || '').toLowerCase().includes('doctor')
+    );
+  }
+  if (filterKey === 'under2km') {
+    return list.filter(isWithin2Km);
+  }
+  return list;
+};
+
+export const FacilitySkeletonList = ({ count = 5, radiusKm = 5 }) => (
+  <div className="space-y-3" aria-busy="true" aria-label="Scanning nearby clinics">
+    <div className="flex items-center justify-between px-1 text-xs">
+      <span className="font-semibold text-[var(--text-primary)]">
+        Scanning verified clinics &amp; hospitals within {radiusKm} km...
+      </span>
+      <span className="font-mono tabular-nums text-[11px] text-[var(--clinical-teal)]">
+        Top {count}
+      </span>
+    </div>
+    {Array.from({ length: count }).map((_, idx) => (
+      <div
+        key={idx}
+        className="p-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] animate-pulse space-y-3"
+      >
+        <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border-subtle)]/60">
+          <div className="flex items-center gap-2">
+            <div className="h-5 w-12 rounded bg-[var(--bg-elevated)]" />
+            <div className="h-5 w-16 rounded bg-[var(--bg-elevated)]" />
+          </div>
+          <div className="h-5 w-20 rounded bg-[var(--bg-elevated)]" />
+        </div>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-2 flex-1">
+            <div className="h-4 w-3/5 rounded bg-[var(--bg-elevated)]" />
+            <div className="h-3 w-2/5 rounded bg-[var(--bg-subtle)]" />
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="h-9 w-24 rounded-lg bg-[var(--bg-elevated)]" />
+            <div className="h-9 w-16 rounded-lg bg-[var(--bg-elevated)]" />
+          </div>
+        </div>
+      </div>
+    ))}
+  </div>
+);
+
 const FacilityCardContainer = ({
   facilities = [],
   externalSearch = {},
   fallbackText = '',
 }) => {
+  const [activeFilter, setActiveFilter] = useState('all');
+
   // 1. Resolve structured list: if facilities is empty, parse from fallbackText
   let facilitiesList = Array.isArray(facilities) && facilities.length > 0 ? facilities : [];
   let mergedExternalSearch = { ...(externalSearch || {}) };
@@ -348,9 +415,20 @@ const FacilityCardContainer = ({
     }
   }
 
-  // 2. Strictly take top 5 facilities
+  // 2. Strictly take top 5 facilities, then apply quick client-side filters
   const topFive = facilitiesList.slice(0, 5);
   const hasFacilities = topFive.length > 0;
+  const hospCount = filterFacilities(topFive, 'hospital').length;
+  const clinicCount = filterFacilities(topFive, 'clinic').length;
+  const nearCount = filterFacilities(topFive, 'under2km').length;
+  const visibleFacilities = filterFacilities(topFive, activeFilter);
+
+  const filterChips = [
+    { key: 'all', label: `All (${topFive.length})` },
+    { key: 'hospital', label: `Hospitals (${hospCount})` },
+    { key: 'clinic', label: `Clinics (${clinicCount})` },
+    { key: 'under2km', label: `Nearest < 2 km (${nearCount})` },
+  ];
 
   const gmapsClinics =
     mergedExternalSearch?.google_maps_clinics ||
@@ -387,13 +465,49 @@ const FacilityCardContainer = ({
         </span>
       </div>
 
+      {/* Quick Client-Side Filter Pills */}
+      {hasFacilities && (
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar sm:flex-wrap">
+          {filterChips.map((chip) => {
+            const active = activeFilter === chip.key;
+            return (
+              <button
+                key={chip.key}
+                type="button"
+                onClick={() => setActiveFilter(chip.key)}
+                className={`min-h-[32px] px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap shrink-0 border transition-all duration-150 active:scale-[0.97] cursor-pointer ${
+                  active
+                    ? 'bg-[var(--clinical-teal)] text-slate-950 border-[var(--clinical-teal)] font-semibold'
+                    : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {chip.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {/* Top 5 Facilities Stack in Ranked Cards */}
       {hasFacilities ? (
-        <div className="space-y-3">
-          {topFive.map((fac, idx) => (
-            <SingleFacilityCard key={fac.id || idx} facility={fac} rank={idx + 1} />
-          ))}
-        </div>
+        visibleFacilities.length > 0 ? (
+          <div className="space-y-3">
+            {visibleFacilities.map((fac, idx) => (
+              <SingleFacilityCard key={fac.id || idx} facility={fac} rank={idx + 1} />
+            ))}
+          </div>
+        ) : (
+          <div className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-center text-xs text-[var(--text-secondary)]">
+            No facilities match this filter.{' '}
+            <button
+              type="button"
+              onClick={() => setActiveFilter('all')}
+              className="text-[var(--clinical-teal)] font-semibold hover:underline cursor-pointer"
+            >
+              Show all {topFive.length}
+            </button>
+          </div>
+        )
       ) : (
         <div className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-2 text-[var(--text-secondary)]">
           <div className="prose prose-invert max-w-none text-xs leading-relaxed text-[var(--text-secondary)]">

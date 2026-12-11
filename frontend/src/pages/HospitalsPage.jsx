@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import PageContainer from '../components/ui/PageContainer';
 import SectionHeader from '../components/ui/SectionHeader';
-import { SingleFacilityCard } from '../components/chat/FacilityCard';
+import { SingleFacilityCard, FacilitySkeletonList, filterFacilities } from '../components/chat/FacilityCard';
 import { useToast } from '../contexts/ToastContext';
 import { useAuth } from '@clerk/clerk-react';
 import { hospitalsApi } from '../utils/api';
@@ -14,7 +14,6 @@ import {
   CheckCircle2,
   AlertTriangle,
   RefreshCw,
-  Loader2,
   Building2,
   ExternalLink,
   Navigation,
@@ -161,14 +160,11 @@ const HospitalsPage = () => {
   }, []);
 
   // Filter facilities and ensure strictly top 5
-  const hospitalList = facilities.filter((f) => (f.category || '').toLowerCase().includes('hospital'));
-  const clinicList = facilities.filter(
-    (f) => (f.category || '').toLowerCase().includes('clinic') || (f.category || '').toLowerCase().includes('doctor')
-  );
+  const hospitalList = filterFacilities(facilities, 'hospital');
+  const clinicList = filterFacilities(facilities, 'clinic');
+  const under2KmList = filterFacilities(facilities, 'under2km');
 
-  const displayedFacilities = (
-    activeCategory === 'hospital' ? hospitalList : activeCategory === 'clinic' ? clinicList : facilities
-  ).slice(0, 5);
+  const displayedFacilities = filterFacilities(facilities, activeCategory).slice(0, 5);
 
   // External Google Maps URLs
   const latStr = coords?.latitude != null ? coords.latitude : '';
@@ -344,25 +340,25 @@ const HospitalsPage = () => {
           </div>
         </div>
 
-        {/* Category Tabs: All, Hospitals Only, Clinics Only */}
-        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
-          <div className="flex items-center gap-2">
+        {/* Category Tabs: All, Hospitals Only, Clinics Only, Nearest < 2 km */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2.5">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => setActiveCategory('all')}
-              className={`px-3 py-1.5 rounded-[6px] text-xs font-semibold transition-colors cursor-pointer ${
+              className={`min-h-[34px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 active:scale-[0.98] cursor-pointer ${
                 activeCategory === 'all'
                   ? 'bg-[var(--accent-primary)] text-[#101316]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)]'
               }`}
             >
-              Top 5 Nearest ({displayedFacilities.length})
+              All ({Math.min(facilities.length, 5)})
             </button>
 
             <button
               type="button"
               onClick={() => setActiveCategory('hospital')}
-              className={`px-3 py-1.5 rounded-[6px] text-xs font-semibold transition-colors cursor-pointer ${
+              className={`min-h-[34px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 active:scale-[0.98] cursor-pointer ${
                 activeCategory === 'hospital'
                   ? 'bg-[var(--severity-emergency)] text-white'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)]'
@@ -374,7 +370,7 @@ const HospitalsPage = () => {
             <button
               type="button"
               onClick={() => setActiveCategory('clinic')}
-              className={`px-3 py-1.5 rounded-[6px] text-xs font-semibold transition-colors cursor-pointer ${
+              className={`min-h-[34px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 active:scale-[0.98] cursor-pointer ${
                 activeCategory === 'clinic'
                   ? 'bg-[var(--accent-hover)] text-[#101316]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)]'
@@ -382,21 +378,27 @@ const HospitalsPage = () => {
             >
               Clinics ({clinicList.length})
             </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveCategory('under2km')}
+              className={`min-h-[34px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 active:scale-[0.98] cursor-pointer ${
+                activeCategory === 'under2km'
+                  ? 'bg-[var(--clinical-teal)] text-slate-950'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)]'
+              }`}
+            >
+              Nearest &lt; 2 km ({under2KmList.length})
+            </button>
           </div>
 
-          <span className="text-[11px] font-mono text-[var(--text-muted)] hidden sm:inline">
-            Ranked 1 to 5 by shortest straight-line distance
+          <span className="text-[11px] font-mono tabular-nums text-[var(--text-muted)] hidden sm:inline">
+            Ranked 1 to 5 nearest first
           </span>
         </div>
 
-        {/* Loading Spinner */}
-        {isSearching && (
-          <div className="p-12 text-center space-y-3 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-sm">
-            <Loader2 size={36} className="mx-auto text-[var(--clinical-teal)] animate-spin" />
-            <p className="text-sm text-[var(--text-primary)] font-bold">Scanning top 5 nearest facilities within {radiusKm} km...</p>
-            <p className="text-xs text-[var(--text-muted)]">Extracting real hospital coordinates, specialties, and turn-by-turn directions</p>
-          </div>
-        )}
+        {/* 5 Pulsing Skeleton Facility Cards During Scraping */}
+        {isSearching && <FacilitySkeletonList count={5} radiusKm={radiusKm} />}
 
         {/* TOP 5 ORDERED FACILITIES LIST */}
         {!isSearching && (

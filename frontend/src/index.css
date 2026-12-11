@@ -795,3 +795,11 @@ html.theme-transitioning *::after {
     0 0 0 1px rgba(60, 174, 163, 0.35),
     inset 0 1px 0 rgba(255, 255, 255, 0.09);
 }
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { BookOpen, ChevronDown, ExternalLink } from 'lucide-react';
 
-const SourceAccordion = ({ sources = [] }) => {
+const SourceAccordion = ({ sources = [], onOpenCitation }) => {
   const [isExpanded, setIsExpanded] = useState(false);
 
   if (!sources || sources.length === 0) {
@@ -66,16 +66,25 @@ const SourceAccordion = ({ sources = [] }) => {
                   >
                     <div className="space-y-1 min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-[10px] font-semibold text-[var(--clinical-teal)] px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+                        <button
+                          type="button"
+                          onClick={() => onOpenCitation && onOpenCitation(src)}
+                          className="font-mono text-[10px] font-semibold text-[var(--clinical-teal)] px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--clinical-teal)]/50 transition-colors cursor-pointer"
+                          title="Inspect guideline excerpt"
+                        >
                           {id}
-                        </span>
+                        </button>
                         <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider font-medium">
                           {tag}
                         </span>
                       </div>
-                      <p className="font-medium text-[var(--text-primary)] text-xs leading-snug">
+                      <button
+                        type="button"
+                        onClick={() => onOpenCitation && onOpenCitation(src)}
+                        className="text-left font-medium text-[var(--text-primary)] hover:text-[var(--clinical-teal)] text-xs leading-snug transition-colors cursor-pointer"
+                      >
                         {title}
-                      </p>
+                      </button>
                     </div>
 
                     {url && (

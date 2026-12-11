@@ -84,6 +84,7 @@ const ChatMessage = ({
             actions={message.actions}
             onExecuteAction={onExecuteAction}
             onAskFollowUp={onAskFollowUp}
+            onOpenCitation={onOpenCitation}
             isLoading={isLoadingAction}
             activeActionId={activeActionId}
             ayurvedicGuidance={message.ayurvedic_guidance}
