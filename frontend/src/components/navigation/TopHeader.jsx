@@ -122,7 +122,7 @@ const TopHeader = ({ isCollapsed, setIsCollapsed, onOpenMobileSidebar }) => {
 
   return (
     <header className="w-full h-14 shrink-0 bg-[var(--bg-app)]/95 backdrop-blur-sm border-b border-[var(--border-subtle)] flex items-center justify-between px-3 sm:px-6 relative z-30">
-      {/* Left: Mobile Sidebar Toggle & Location Title */}
+      {/* Left: Mobile Sidebar Toggle */}
       <div className="flex items-center gap-2 min-w-0">
         {/* Mobile menu button */}
         <button
@@ -134,14 +134,6 @@ const TopHeader = ({ isCollapsed, setIsCollapsed, onOpenMobileSidebar }) => {
         >
           <Menu size={19} />
         </button>
-
-        {/* Current Context / Breadcrumb */}
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="w-2 h-2 rounded-full bg-[var(--clinical-teal)] shrink-0 hidden sm:inline-block" />
-          <h1 className="text-sm font-semibold text-[var(--text-primary)] truncate tracking-tight">
-            {activeLabel}
-          </h1>
-        </div>
       </div>
 
       {/* Right Cluster: Emergency 108, Theme Toggle, Profile Menu */}
