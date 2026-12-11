@@ -239,7 +239,7 @@ class FacilitiesService:
                     lng=lng,
                     search_query=target_query,
                     radius_meters=radius,
-                    max_results=limit * 2,
+                    max_results=max(limit * 4, 20),
                 )
             except Exception as e:
                 logger.error(f"Scraping failed: {e}", exc_info=True)
@@ -256,25 +256,29 @@ class FacilitiesService:
             specialty_info=specialty_info,
         )
 
-        # Automatic Radius Expansion: If zero results within initial radius and radius < 10000m,
-        # expand radius and search nearby area once
+        # Automatic Radius / Query Expansion: If fewer than `limit` (e.g. < 5) facilities found,
+        # broaden to general "hospitals clinics" within at least 10 km and merge nearest-first.
         effective_radius = radius
-        if not facilities and radius < 10000 and self._mock_client is None:
-            effective_radius = 10000
-            logger.info(f"Zero facilities found at {radius}m; retrying once with expanded 10000m radius.")
+        if len(facilities) < limit and self._mock_client is None:
+            effective_radius = max(radius, 10000)
+            logger.info(
+                f"Only {len(facilities)}/{limit} facilities found at {radius}m for '{target_query}'; "
+                f"expanding to 'hospitals clinics' at {effective_radius}m."
+            )
             try:
                 expanded_records = self.scraper.scrape_facilities(
                     lat=lat,
                     lng=lng,
                     search_query="hospitals clinics",
-                    radius_meters=10000,
-                    max_results=limit * 2,
+                    radius_meters=effective_radius,
+                    max_results=max(limit * 4, 20),
                 )
+                merged_raw = list(raw_records) + list(expanded_records)
                 facilities = self._process_scraped_records(
-                    raw_records=expanded_records,
+                    raw_records=merged_raw,
                     user_lat=lat,
                     user_lng=lng,
-                    radius_meters=10000,
+                    radius_meters=effective_radius,
                     limit=limit,
                     category=category,
                     specialty_info=specialty_info,
