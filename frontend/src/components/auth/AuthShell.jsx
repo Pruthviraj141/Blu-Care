@@ -1,7 +1,8 @@
 // src/components/auth/AuthShell.jsx
 import React, { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { Activity, ArrowLeft, Moon, ShieldCheck, Sun } from 'lucide-react';
+import { ArrowLeft, Moon, ShieldCheck, Sun } from 'lucide-react';
+import BluCareLogo from '../common/BluCareLogo';
 
 export function useAuthTheme() {
   const [theme, setTheme] = useState(() => {
@@ -137,17 +138,9 @@ const AuthShell = ({ subtitle, theme, onToggleTheme, children }) => {
         {/* Brand Header */}
         <div className="text-center space-y-1.5">
           <NavLink to="/" className="inline-flex items-center gap-2.5 no-underline group">
-            <div
-              className={`w-9 h-9 rounded-xl flex items-center justify-center border transition-colors ${
-                isDark
-                  ? 'bg-[#2E9E93]/15 border-[#2E9E93]/35 text-[#2E9E93]'
-                  : 'bg-[#0E7C86]/12 border-[#0E7C86]/30 text-[#0E7C86]'
-              }`}
-            >
-              <Activity size={18} />
-            </div>
+            <BluCareLogo size={36} className="shrink-0 group-hover:scale-105 transition-transform duration-200" />
             <span className="font-semibold text-2xl tracking-tight">
-              BluCare<span className={isDark ? 'text-[#2E9E93]' : 'text-[#0E7C86]'}>+</span>
+              BluCare<span className={isDark ? 'text-[#0EA5E9]' : 'text-[#0E7C86]'}>+</span>
             </span>
           </NavLink>
 
