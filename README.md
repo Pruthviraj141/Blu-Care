@@ -92,7 +92,7 @@ source venv/bin/activate
 pip install -r requirements.txt
 
 cp .env.example .env
-# Add your GROQ_API_KEY in .env
+# Set GROQ_API_KEY and VITE_CLERK_PUBLISHABLE_KEY in .env (App auto-seeds Qdrant on startup)
 
 # Seed curated medical + Ayurvedic documents into Qdrant
 python -c "from app.rag.document_ingestion import ingest_curated_knowledge; print(ingest_curated_knowledge().__dict__)"
@@ -110,6 +110,6 @@ npm run dev
 
 ### 3. Run Tests & RAG Benchmark
 ```bash
-pytest tests/
+pytest tests/test_phase1.py tests/test_api.py tests/test_semantic_agent_and_rag_ci.py -v
 python scripts/eval_rag.py
 ```

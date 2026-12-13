@@ -32,3 +32,12 @@ python-dotenv==1.0.1
 # --- Web Scraping (Facilities Agent) ---
 selenium==4.21.0
 webdriver-manager==4.0.1
+
+# --- Database ORM ---
+SQLAlchemy>=2.0.0
+
+# --- Testing & Linting ---
+pytest>=8.0.0
+pytest-asyncio>=0.23.0
+httpx>=0.27.0
+flake8>=7.0.0
