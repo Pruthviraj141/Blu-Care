@@ -45,8 +45,12 @@ engine = create_engine(
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
+_schema_initialized = False
+
+
 def init_db():
     """Initializes database schema and configures WAL concurrency for SQLite."""
+    global _schema_initialized
     try:
         from app.db import models  # noqa
         Base.metadata.create_all(bind=engine)
@@ -54,6 +58,7 @@ def init_db():
             with engine.connect() as conn:
                 conn.exec_driver_sql("PRAGMA journal_mode=WAL;")
                 conn.exec_driver_sql("PRAGMA busy_timeout=30000;")
+        _schema_initialized = True
         logger.info(f"Database schema initialized successfully using engine: {engine.url.drivername}")
     except Exception as e:
         logger.error(f"Failed to initialize database schema: {e}")
@@ -62,6 +67,8 @@ def init_db():
 
 def get_db() -> Generator[Session, None, None]:
     """FastAPI dependency yielding a clean database session."""
+    if not _schema_initialized:
+        init_db()
     db = SessionLocal()
     try:
         yield db

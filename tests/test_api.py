@@ -3,9 +3,11 @@ from fastapi.testclient import TestClient
 from app.main import app
 
 from app.core.config import settings
+from app.db.session import init_db
 
 settings.allow_dev_auth = True
 settings.app_env = "testing"
+init_db()
 client = TestClient(app, headers={"Authorization": "Bearer test_dev_token"})
 
 
