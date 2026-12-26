@@ -2,9 +2,9 @@
 
 # 🏥 BluCare+
 
-### Enterprise Agentic AI Healthcare Triage & Clinical Decision-Support Platform
+### AI-Assisted Symptom Triage Prototype
 
-[![Build Status](https://img.shields.io/github/actions/workflow/status/sanket-rajput/Blu-Care/ci.yml?branch=main&style=for-the-badge&logo=github)](https://github.com/sanket-rajput/Blu-Care/actions)
+[![Build Status](https://img.shields.io/github/actions/workflow/status/Pruthviraj141/Blu-Care/ci.yml?branch=main&style=for-the-badge&logo=github)](https://github.com/Pruthviraj141/Blu-Care/actions)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115.6-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
 [![React](https://img.shields.io/badge/React-19.0.0-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev)
@@ -29,9 +29,9 @@
 
 ## 📌 Project Overview
 
-**BluCare+** is a production-ready, agentic AI healthcare clinical triage and decision-support application. Built to eliminate primary care triage bottlenecks and AI hallucinations, BluCare+ combines a stateful **LangGraph** clinical graph engine with a high-precision **Multi-RAG** retrieval pipeline grounded in WHO medical guidelines and PubMed indexes.
+**BluCare+** explores conversational symptom intake and evidence retrieval using a stateful **LangGraph** workflow, FastAPI, Qdrant and a React frontend. The prototype tracks symptom details across turns, retrieves relevant medical guidance and presents an informational triage response.
 
-Whether evaluated by patients seeking evidence-based symptom assessments or healthcare operators coordinating emergency ambulance dispatch, BluCare+ delivers reliable, low-latency, and HIPAA-compliant clinical intake.
+This is a student engineering project, not a clinically validated medical device, emergency dispatch service or substitute for professional medical advice. Regulatory compliance has not been established.
 
 ---
 
@@ -130,15 +130,6 @@ graph TD
 
 ---
 
-## 📸 Screenshots
-
-| AI Symptom Triage Workspace | Emergency Ambulance SOS |
-| :---: | :---: |
-| ![Chat Interface Placeholder](https://via.placeholder.com/600x350/0f172a/10b981?text=BluCare%2B+AI+Triage+Workspace) | ![Ambulance SOS Placeholder](https://via.placeholder.com/600x350/0f172a/f43f5e?text=Emergency+Ambulance+Dispatch) |
-| *Multi-turn clinical intake with real-time risk rating* | *Nearby ALS & BLS ambulance unit tracking* |
-
----
-
 ## 📂 Folder Structure
 
 ```
@@ -177,13 +168,13 @@ Blu-Care/
 - **Docker & Docker Compose**: (Optional, for containerized run)
 
 ### 1. Centralized Environment Configuration
-BluCare+ uses a **single canonical `.env` file** at the repository root. Copy [.env.example](file:///.env.example) to [.env](file:///.env):
+BluCare+ uses a **single canonical `.env` file** at the repository root. Copy [.env.example](.env.example) to `.env`:
 
 ```bash
 cp .env.example .env
 ```
 
-Open [.env](file:///.env) and insert your live Groq API key:
+Open `.env` and insert your live Groq API key:
 ```env
 GROQ_API_KEY=gsk_your_groq_api_key_here
 ```
@@ -284,7 +275,7 @@ Execute the backend automated test suite:
 python -m unittest discover -s tests
 ```
 
-*Results*: **100% Pass Rate (8/8 tests passed)** covering session creation, message validation, ambulance search, and health probes.
+The suite covers session creation, message validation, ambulance search and health probes. Run it locally to check the current result.
 
 ---
 
